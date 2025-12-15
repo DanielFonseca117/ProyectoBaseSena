@@ -22,7 +22,11 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'activo'
+        'activo',
+        'avatar',
+        'active_status',
+        'dark_mode',
+        'messenger_color'
     ];
 
     /**
@@ -45,10 +49,48 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'active_status' => 'boolean',
+            'dark_mode' => 'boolean',
         ];
     }
 
     public function entradas(){
         return $this->hasMany(Entrada::class);
+    }
+
+    // Trabajos publicados (como cliente)
+    public function publishedJobs()
+    {
+        return $this->hasMany(JobWorkspace::class, 'client_id');
+    }
+
+    // Trabajos asignados (como freelancer)
+    public function assignedJobs()
+    {
+        return $this->hasMany(JobWorkspace::class, 'assigned_freelancer_id');
+    }
+
+    // Propuestas enviadas (como freelancer)
+    public function proposals()
+    {
+        return $this->hasMany(Proposal::class, 'freelancer_id');
+    }
+
+    // Calificaciones recibidas
+    public function ratingsReceived()
+    {
+        return $this->hasMany(JobRating::class, 'rated_user');
+    }
+
+    // Calificaciones dadas
+    public function ratingsGiven()
+    {
+        return $this->hasMany(JobRating::class, 'rated_by');
+    }
+
+    // Promedio de calificaciones
+    public function averageRating()
+    {
+        return $this->ratingsReceived()->avg('rating');
     }
 }

@@ -17,9 +17,43 @@
                                 {{ session('mensaje') }}
                             </div>
                         @endif
-                        <form action="{{ route('perfil.update')}}" method="POST" id="formRegistroUsuario">
+                        <form action="{{ route('perfil.update')}}" method="POST" id="formRegistroUsuario" enctype="multipart/form-data">
                             @csrf
-                            @method('PUT')                            
+                            @method('PUT')
+                            
+                            {{-- Avatar Preview y Upload --}}
+                            <div class="row mb-4">
+                                <div class="col-md-12 text-center">
+                                    @php
+                                        $avatarFolder = config('chatify.user_avatar.folder', 'users-avatar');
+                                        $currentAvatar = $registro->avatar 
+                                            ? asset('storage/' . $avatarFolder . '/' . $registro->avatar)
+                                            : 'https://ui-avatars.com/api/?name=' . urlencode($registro->name) . '&background=ededed&color=363636&size=200';
+                                    @endphp
+                                    <div class="mb-3">
+                                        <img id="avatarPreview" src="{{ $currentAvatar }}" 
+                                             alt="Avatar" 
+                                             class="rounded-circle" 
+                                             style="width: 150px; height: 150px; object-fit: cover; border: 3px solid #007bff;">
+                                    </div>
+                                    <div>
+                                        <label for="avatar" class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-camera"></i> Cambiar Avatar
+                                        </label>
+                                        <input type="file" 
+                                               class="d-none @error('avatar') is-invalid @enderror" 
+                                               id="avatar" 
+                                               name="avatar" 
+                                               accept="image/*"
+                                               onchange="previewAvatar(event)">
+                                        @error('avatar')
+                                            <small class="text-danger d-block">{{$message}}</small>
+                                        @enderror
+                                        <small class="text-muted d-block mt-2">Formatos: JPG, PNG, GIF (máx. 2MB)</small>
+                                    </div>
+                                </div>
+                            </div>
+                            
                             <div class="row">
                                 <div class="col-md-6 mb-3">
                                     <label for="name" class="form-label">Nombre</label>
@@ -76,4 +110,34 @@
     </div>
     <!--end::Container-->
 </div>
+
+@push('scripts')
+<script>
+function previewAvatar(event) {
+    const file = event.target.files[0];
+    if (file) {
+        // Validar tamaño (2MB)
+        if (file.size > 2 * 1024 * 1024) {
+            alert('El archivo es demasiado grande. Máximo 2MB.');
+            event.target.value = '';
+            return;
+        }
+        
+        // Validar tipo
+        if (!file.type.match('image.*')) {
+            alert('Por favor selecciona una imagen válida.');
+            event.target.value = '';
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            document.getElementById('avatarPreview').src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+    }
+}
+</script>
+@endpush
+
 @endsection

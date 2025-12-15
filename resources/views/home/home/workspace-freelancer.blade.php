@@ -10,6 +10,7 @@
 
 @push('scripts')
 <script src="{{ asset('js/home/workspacefreelancer.js') }}"></script>
+<script src="{{ asset('js/home/workspacefreelancer-api.js') }}"></script>
 @endpush
 
 @section('content')

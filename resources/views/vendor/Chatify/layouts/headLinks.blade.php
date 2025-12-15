@@ -25,6 +25,6 @@
 {{-- Setting messenger primary color to css --}}
 <style>
     :root {
-        --primary-color: #660099;
+        --primary-color: #9333ea;
     }
 </style>

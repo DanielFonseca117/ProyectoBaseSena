@@ -41,6 +41,9 @@ class UserRequest extends FormRequest
             $rules['password'] = 'nullable|min:8|confirmed'; // No obligatorio en PUT (editar)
         }
 
+        // Validación de avatar (opcional en todos los casos)
+        $rules['avatar'] = 'nullable|image|mimes:jpeg,jpg,png,gif|max:2048'; // Máx 2MB
+
         return $rules;
     }
     public function messages()
@@ -56,7 +59,11 @@ class UserRequest extends FormRequest
 
             'password.required' => 'El campo contraseña es obligatorio.',
             'password.min' => 'La contraseña debe tener al menos 8 caracteres.',
-            'password.confirmed' => 'Las contraseñas no coinciden.'
+            'password.confirmed' => 'Las contraseñas no coinciden.',
+
+            'avatar.image' => 'El archivo debe ser una imagen.',
+            'avatar.mimes' => 'El avatar debe ser un archivo de tipo: jpeg, jpg, png, gif.',
+            'avatar.max' => 'El avatar no puede ser mayor a 2MB.',
         ];
     }
 

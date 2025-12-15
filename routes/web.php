@@ -46,25 +46,48 @@ Route::middleware(['auth', 'role:cliente'])->group(function(){
 
     Route::get('/inicio', [InicioController::class, 'index'])->name('inicio');
 
+    // Vistas de workspace
+    Route::get('/workspace-cliente', function () {
+        return view('home.home.workspace-cliente');
+    })->name('workspace.cliente');
 
-Route::get('/workspace-cliente', function () {
-    return view('home.home.workspace-cliente');
-})->name('workspace.cliente');
+    Route::get('/workspace-freelancer', function () {
+        return view('home.home.workspace-freelancer');
+    })->name('workspace.freelancer');
 
-Route::get('/workspace-freelancer', function () {
-    return view('home.home.workspace-freelancer');
-})->name('workspace.freelancer');
-
-Route::get('/eventos-y-retos', function () {
-    return view('home.home.eventosyretos');
-})->name('eventos.y.retos');
+    Route::get('/eventos-y-retos', function () {
+        return view('home.home.eventosyretos');
+    })->name('eventos.y.retos');
 
     Route::get('/ajustes', function () {
         return view('home.home.ajustes');
     })->name('ajustes');
 
+    // API Workspace Cliente
+    Route::prefix('api/workspace-cliente')->group(function () {
+        Route::get('/jobs', [App\Http\Controllers\WorkspaceClienteController::class, 'index']);
+        Route::post('/jobs', [App\Http\Controllers\WorkspaceClienteController::class, 'store']);
+        Route::put('/jobs/{id}', [App\Http\Controllers\WorkspaceClienteController::class, 'update']);
+        Route::delete('/jobs/{id}', [App\Http\Controllers\WorkspaceClienteController::class, 'destroy']);
+        Route::get('/jobs/{id}/proposals', [App\Http\Controllers\WorkspaceClienteController::class, 'getProposals']);
+        Route::post('/proposals/{id}/accept', [App\Http\Controllers\WorkspaceClienteController::class, 'acceptProposal']);
+        Route::post('/proposals/{id}/reject', [App\Http\Controllers\WorkspaceClienteController::class, 'rejectProposal']);
+        Route::get('/freelancers/search', [App\Http\Controllers\WorkspaceClienteController::class, 'searchFreelancers']);
+        Route::post('/jobs/{id}/complete', [App\Http\Controllers\WorkspaceClienteController::class, 'completeJob']);
+        Route::post('/jobs/{id}/rate', [App\Http\Controllers\WorkspaceClienteController::class, 'rateFreelancer']);
+    });
 
-
+    // API Workspace Freelancer
+    Route::prefix('api/workspace-freelancer')->group(function () {
+        Route::get('/jobs/explore', [App\Http\Controllers\WorkspaceFreelancerController::class, 'exploreJobs']);
+        Route::post('/jobs/{id}/apply', [App\Http\Controllers\WorkspaceFreelancerController::class, 'applyToJob']);
+        Route::get('/proposals', [App\Http\Controllers\WorkspaceFreelancerController::class, 'myProposals']);
+        Route::get('/jobs/assigned', [App\Http\Controllers\WorkspaceFreelancerController::class, 'myJobs']);
+        Route::get('/jobs/history', [App\Http\Controllers\WorkspaceFreelancerController::class, 'history']);
+        Route::delete('/proposals/{id}', [App\Http\Controllers\WorkspaceFreelancerController::class, 'withdrawProposal']);
+        Route::post('/jobs/{id}/rate', [App\Http\Controllers\WorkspaceFreelancerController::class, 'rateClient']);
+        Route::put('/jobs/{id}/status', [App\Http\Controllers\WorkspaceFreelancerController::class, 'updateJobStatus']);
+    });
 
 });
 

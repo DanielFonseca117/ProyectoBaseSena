@@ -64,3 +64,154 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+---
+
+# 🚀 Freeland Platform
+
+## Plataforma de Red Social y Marketplace para Freelancers
+
+### 📋 Sobre el Proyecto
+
+**Freeland** es una aplicación web desarrollada con Laravel 12 que combina:
+- 🌐 Red social profesional para freelancers
+- 💬 Sistema de mensajería en tiempo real (Chatify)
+- 🛒 Marketplace con gestión de productos y pedidos
+- 👥 Sistema de roles y permisos (Admin, Cliente, Freelancer)
+- 📝 Publicaciones con texto e imágenes
+- 🔍 Búsqueda de usuarios y contenido
+
+### ✨ Características Principales
+
+#### 💬 Chat en Tiempo Real (Chatify)
+- Mensajería instantánea entre usuarios
+- Adjuntos de archivos e imágenes
+- Sistema de favoritos
+- Indicadores de estado activo/inactivo
+- Notificaciones de mensajes no leídos
+- **✅ RECIENTEMENTE MEJORADO** - Ver [CHATIFY_MEJORAS.md](CHATIFY_MEJORAS.md)
+
+#### 👤 Sistema de Perfiles
+- Avatar personalizable sincronizado con chat
+- Edición de información personal
+- Estados de disponibilidad
+- Gestión de contraseña
+
+#### 🛡️ Roles y Permisos
+- **Admin:** Control total del sistema
+- **Cliente:** Puede contratar servicios
+- **Freelancer:** Ofrece servicios
+- Multi-rol disponible
+
+### 🔧 Tecnologías
+
+- **Backend:** Laravel 12.x, PHP 8.2+
+- **Base de Datos:** MySQL
+- **Chat:** Chatify 1.6 + Pusher
+- **Autenticación:** Laravel Auth + Spatie Permissions
+- **Frontend:** Blade Templates, JavaScript, CSS
+
+### 📦 Instalación
+
+```bash
+# Clonar repositorio
+git clone [url-repo]
+
+# Instalar dependencias
+composer install
+npm install
+
+# Configurar .env
+cp .env.example .env
+php artisan key:generate
+
+# Migrar base de datos
+php artisan migrate --seed
+
+# Crear link de storage
+php artisan storage:link
+
+# Para usar chat en tiempo real
+php artisan queue:work
+```
+
+### 👥 Usuarios de Prueba
+
+| Email | Password | Rol |
+|-------|----------|-----|
+| admin@prueba.com | admin123456 | Admin |
+| cliente@prueba.com | cliente123456 | Cliente |
+| dual@prueba.com | dual123456 | Cliente + Freelancer |
+
+### 📚 Documentación
+
+- 📖 [Mejoras de Chatify](CHATIFY_MEJORAS.md) - Documentación completa del sistema de chat
+- 📋 [Resumen de Implementación](RESUMEN_IMPLEMENTACION.md) - Cambios recientes
+- ⚡ [Comandos Rápidos](COMANDOS_RAPIDOS.md) - Guía de comandos útiles
+- 🎨 [Estado del Sistema](chatify-status.html) - Vista visual del estado
+
+### 🚀 Inicio Rápido
+
+1. **Ejecutar servidor:**
+   ```bash
+   php artisan serve
+   ```
+
+2. **Ejecutar queue (para chat en tiempo real):**
+   ```bash
+   php artisan queue:work
+   ```
+
+3. **Acceder:**
+   - Aplicación: `http://localhost:8000`
+   - Chat: `http://localhost:8000/chatify`
+
+### 🔍 Verificar Configuración
+
+```powershell
+# Ejecutar script de verificación
+.\verificar-chatify.ps1
+```
+
+### 📂 Estructura del Proyecto
+
+```
+app/
+├── Models/          # User, ChMessage, ChFavorite, Producto, Pedido, Post
+├── Http/
+│   ├── Controllers/ # Lógica de negocio
+│   └── Requests/    # Validaciones
+resources/
+├── views/
+│   ├── autenticacion/   # Login, registro, perfil
+│   ├── home/            # Vistas del feed social
+│   ├── vendor/Chatify/  # Vistas del chat
+│   └── plantilla/       # Admin panel
+```
+
+### 🎯 Características Implementadas
+
+- ✅ Autenticación completa (login, registro, recuperar contraseña)
+- ✅ Sistema de roles y permisos
+- ✅ CRUD de usuarios, productos, roles
+- ✅ Gestión de pedidos con estados
+- ✅ Carrito de compras
+- ✅ Feed social con publicaciones
+- ✅ Búsqueda de usuarios y contenido
+- ✅ Chat en tiempo real mejorado
+- ✅ Sistema de avatares sincronizado
+- ✅ Workspace para clientes y freelancers
+
+### 🐛 Troubleshooting
+
+Ver [COMANDOS_RAPIDOS.md](COMANDOS_RAPIDOS.md) para soluciones a problemas comunes.
+
+### 📝 Última Actualización
+
+**Fecha:** 14 de Diciembre, 2025
+**Versión:** 1.0.0
+**Estado:** ✅ Producción Ready
+
+---
+
+**Desarrollado con ❤️ para SENA**

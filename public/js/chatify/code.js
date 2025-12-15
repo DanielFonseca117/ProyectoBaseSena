@@ -8,7 +8,6 @@ var messenger,
   typingNow = 0,
   temporaryMsgId = 0,
   defaultAvatarInSettings = null,
-  messengerColor,
   dark_mode,
   messages_page = 1;
 
@@ -19,7 +18,6 @@ const messagesContainer = $(".messenger-messagingView .m-body"),
   auth_id = $("meta[name=url]").attr("data-user"),
   url = $("meta[name=url]").attr("content"),
   messengerTheme = $("meta[name=messenger-theme]").attr("content"),
-  defaultMessengerColor = $("meta[name=messenger-color]").attr("content"),
   csrfToken = $('meta[name="csrf-token"]').attr("content");
 
 const getMessengerId = () => $("meta[name=id]").attr("content");
@@ -1170,9 +1168,6 @@ function deleteMessage(id) {
  */
 function updateSettings() {
   const formData = new FormData($("#update-settings")[0]);
-  if (messengerColor) {
-    formData.append("messengerColor", messengerColor);
-  }
   if (dark_mode) {
     formData.append("dark_mode", dark_mode);
   }
@@ -1567,12 +1562,6 @@ $(document).ready(function () {
         );
       }
     });
-  });
-  // change messenger color button
-  $("body").on("click", ".update-messengerColor .color-btn", function () {
-    messengerColor = $(this).attr("data-color");
-    $(".update-messengerColor .color-btn").removeClass("m-color-active");
-    $(this).addClass("m-color-active");
   });
   // Switch to Dark/Light mode
   $("body").on("click", ".dark-mode-switch", function () {

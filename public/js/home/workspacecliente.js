@@ -458,7 +458,8 @@ function renderPublishedJobs(jobs) {
     }
     
     grid.innerHTML = jobs.map(job => {
-        const proposalCount = appState.proposals.filter(p => p.jobId === job.id && p.status === 'pending').length;
+        // Usar el contador del API si existe, sino fallback a appState.proposals
+        const proposalCount = job.pending_proposals_count ?? appState.proposals.filter(p => p.jobId === job.id && p.status === 'pending').length;
         
         return `
             <div class="job-card">
@@ -753,7 +754,7 @@ function initJobModal() {
     const closeBtn = document.getElementById('closeJobModal');
     const cancelBtn = document.getElementById('cancelJobModal');
     
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
         
         const jobData = {
@@ -766,24 +767,32 @@ function initJobModal() {
         };
         
         if (appState.currentJobForEdit) {
-            // Edit existing job
-            Object.assign(appState.currentJobForEdit, jobData);
-            alert('Trabajo actualizado exitosamente');
+            // Edit existing job - USAR API
+            if (typeof updateJob === 'function') {
+                await updateJob(appState.currentJobForEdit.id, jobData);
+            } else {
+                Object.assign(appState.currentJobForEdit, jobData);
+                alert('Trabajo actualizado exitosamente');
+            }
         } else {
-            // Create new job
-            const newJob = {
-                ...jobData,
-                id: Date.now().toString(),
-                postedDate: new Date().toISOString().split('T')[0],
-                status: 'published',
-                proposals: []
-            };
-            appState.jobs.push(newJob);
-            alert('Trabajo publicado exitosamente');
+            // Create new job - USAR API
+            if (typeof createJob === 'function') {
+                await createJob(jobData);
+            } else {
+                // Fallback a datos fake
+                const newJob = {
+                    ...jobData,
+                    id: Date.now().toString(),
+                    postedDate: new Date().toISOString().split('T')[0],
+                    status: 'published',
+                    proposals: []
+                };
+                appState.jobs.push(newJob);
+                alert('Trabajo publicado exitosamente');
+                modal.classList.remove('active');
+                renderMyJobs();
+            }
         }
-        
-        modal.classList.remove('active');
-        renderMyJobs();
     });
     
     closeBtn.addEventListener('click', () => modal.classList.remove('active'));
@@ -807,13 +816,19 @@ function initDeleteJobModal() {
     const cancelBtn = document.getElementById('cancelDeleteJob');
     const confirmBtn = document.getElementById('confirmDeleteJob');
     
-    confirmBtn.addEventListener('click', () => {
+    confirmBtn.addEventListener('click', async () => {
         if (appState.currentJobToDelete) {
-            const index = appState.jobs.findIndex(j => j.id === appState.currentJobToDelete.id);
-            if (index !== -1) {
-                appState.jobs.splice(index, 1);
-                alert('Trabajo eliminado exitosamente');
-                renderMyJobs();
+            // USAR API
+            if (typeof deleteJob === 'function') {
+                await deleteJob(appState.currentJobToDelete.id);
+            } else {
+                // Fallback
+                const index = appState.jobs.findIndex(j => j.id === appState.currentJobToDelete.id);
+                if (index !== -1) {
+                    appState.jobs.splice(index, 1);
+                    alert('Trabajo eliminado exitosamente');
+                    renderMyJobs();
+                }
             }
         }
         modal.classList.remove('active');
@@ -985,16 +1000,25 @@ function rejectProposal(proposalId) {
     }
 }
 
-function viewJobProposals(jobId) {
+async function viewJobProposals(jobId) {
     const job = appState.jobs.find(j => j.id === jobId);
     appState.currentJobForProposals = job;
     
     document.getElementById('proposalsJobTitle').textContent = job.title;
     
-    const jobProposals = appState.proposals.filter(p => p.jobId === jobId && p.status === 'pending');
     const modalList = document.getElementById('proposalsListModal');
+    modalList.innerHTML = '<p style="text-align: center; padding: 2rem;">Cargando propuestas...</p>';
     
-    if (jobProposals.length === 0) {
+    // CARGAR PROPUESTAS DESDE EL API
+    let jobProposals = [];
+    if (typeof loadProposals === 'function') {
+        jobProposals = await loadProposals(jobId);
+    } else {
+        // Fallback a datos fake
+        jobProposals = appState.proposals.filter(p => p.jobId === jobId && p.status === 'pending');
+    }
+    
+    if (!jobProposals || jobProposals.length === 0) {
         modalList.innerHTML = '<p style="text-align: center; padding: 2rem; color: var(--gray-500);">No hay propuestas para este trabajo</p>';
     } else {
         modalList.innerHTML = jobProposals.map(proposal => `
@@ -1382,8 +1406,13 @@ function init() {
     initMeetingModal();
     initChatModal();
     
-    // Render initial content
-    renderMyJobs();
+    // Render initial content - MODIFICADO PARA USAR API
+    // Ya no usar datos fake, ahora cargar desde el servidor
+    if (typeof loadJobs === 'function') {
+        loadJobs(); // Carga desde API (workspacecliente-api.js)
+    } else {
+        renderMyJobs(); // Fallback a datos fake si no hay API
+    }
     renderProposals();
     renderFreelancers();
     renderMessages();

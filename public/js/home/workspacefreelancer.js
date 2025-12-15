@@ -650,13 +650,23 @@ function initProposalModal() {
         document.getElementById('coverLetterCount').textContent = e.target.value.length;
     });
     
-    form.addEventListener('submit', (e) => {
+    form.addEventListener('submit', async (e) => {
         e.preventDefault();
         const rate = parseFloat(document.getElementById('proposalRate').value);
         const cover = document.getElementById('proposalCover').value;
         
-        submitProposal(appState.currentJobForProposal.id, { rate, cover });
-        modal.classList.remove('active');
+        // USAR API en lugar de submitProposal fake
+        if (typeof applyToJob === 'function' && appState.currentJobForProposal) {
+            await applyToJob(appState.currentJobForProposal.id, {
+                rate: rate,
+                cover_letter: cover
+            });
+            modal.classList.remove('active');
+        } else {
+            // Fallback
+            submitProposal(appState.currentJobForProposal.id, { rate, cover });
+            modal.classList.remove('active');
+        }
     });
     
     closeBtn.addEventListener('click', () => modal.classList.remove('active'));
@@ -1250,8 +1260,12 @@ function init() {
     initChatModal();
     initCompleteJobModal();
     initMeetingModal();
-    // Render initial content
-    renderExploreJobs();
+    // Render initial content - MODIFICADO PARA USAR API
+    if (typeof loadExploreJobs === 'function') {
+        loadExploreJobs(); // Carga desde API
+    } else {
+        renderExploreJobs(); // Fallback
+    }
     renderProposalsTab();
     renderMyJobs();
     renderHistory();

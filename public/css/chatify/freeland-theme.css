@@ -1,0 +1,425 @@
+/**
+ * ============================================
+ * Freeland Theme Elegante para Chatify
+ * Diseño moderno, limpio y profesional
+ * ============================================
+ */
+
+:root {
+    --freeland-primary: #4a90e2;
+    --freeland-primary-dark: #357abd;
+    --freeland-primary-light: #6fa8e8;
+    --freeland-secondary: #5c6bc0;
+    --freeland-accent: #26c6da;
+    --freeland-bg: #f5f7fa;
+    --freeland-sidebar: #ffffff;
+    --freeland-card: #ffffff;
+    --freeland-text: #2c3e50;
+    --freeland-text-muted: #95a5a6;
+    --freeland-border: #e8ecef;
+    --freeland-success: #2ecc71;
+    --freeland-hover: #ecf0f1;
+    --freeland-shadow: rgba(0, 0, 0, 0.08);
+}
+
+/* ===== Header Principal ===== */
+.messenger .m-header {
+    background: #ffffff !important;
+    border-bottom: 1px solid var(--freeland-border) !important;
+    box-shadow: 0 1px 3px var(--freeland-shadow);
+    padding: 15px 20px !important;
+}
+
+.messenger .m-header nav a {
+    color: var(--freeland-text) !important;
+    font-weight: 600;
+}
+
+.messenger .m-header .messenger-headTitle {
+    color: var(--freeland-text) !important;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    font-size: 18px;
+}
+
+.messenger .m-header-right a {
+    color: var(--freeland-text-muted) !important;
+    transition: all 0.2s ease;
+    padding: 8px;
+    border-radius: 8px;
+}
+
+.messenger .m-header-right a:hover {
+    color: var(--freeland-primary) !important;
+    background: var(--freeland-hover);
+}
+
+/* ===== Barra de búsqueda ===== */
+.messenger-search {
+    background: var(--freeland-hover) !important;
+    border: none !important;
+    border-radius: 20px !important;
+    padding: 12px 18px !important;
+    transition: all 0.2s ease;
+    font-size: 14px;
+}
+
+.messenger-search:focus {
+    background: #ffffff !important;
+    box-shadow: 0 0 0 2px var(--freeland-primary) !important;
+    outline: none;
+}
+
+/* ===== Sidebar de conversaciones ===== */
+.messenger-listView {
+    background: #ffffff !important;
+    border-right: 1px solid var(--freeland-border) !important;
+}
+
+.messenger-title {
+    color: var(--freeland-text-muted) !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    padding: 16px 20px 8px 20px !important;
+    margin: 0 !important;
+}
+
+/* ===== Items de la lista de contactos ===== */
+.messenger-list-item {
+    background: transparent !important;
+    border: none !important;
+    border-radius: 12px !important;
+    margin: 2px 12px !important;
+    transition: all 0.2s ease;
+    padding: 12px !important;
+}
+
+.messenger-list-item:hover {
+    background: var(--freeland-hover) !important;
+}
+
+.messenger-list-item.m-list-active {
+    background: var(--freeland-hover) !important;
+    position: relative;
+}
+
+.messenger-list-item.m-list-active::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 4px;
+    height: 70%;
+    background: var(--freeland-primary);
+    border-radius: 0 4px 4px 0;
+}
+
+.messenger-list-item .activeStatus {
+    background-color: var(--freeland-success) !important;
+    border: 2px solid #ffffff !important;
+    width: 12px;
+    height: 12px;
+}
+
+/* ===== Área de mensajes ===== */
+.messenger-messagingView {
+    background: #ffffff !important;
+}
+
+.m-body.messages-container {
+    background: var(--freeland-bg) !important;
+    background-image: 
+        linear-gradient(rgba(0, 0, 0, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 0, 0, 0.02) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+
+/* ===== Mensajes enviados (por ti) ===== */
+.message-card.mc-sender .message {
+    background: var(--freeland-primary) !important;
+    color: #ffffff !important;
+    border-radius: 16px 16px 4px 16px !important;
+    box-shadow: 0 1px 2px var(--freeland-shadow);
+    padding: 10px 14px !important;
+}
+
+.message-card.mc-sender .message * {
+    color: #ffffff !important;
+}
+
+/* ===== Mensajes recibidos ===== */
+.message-card.mc-receiver .message {
+    background: #ffffff !important;
+    color: var(--freeland-text) !important;
+    border: none !important;
+    border-radius: 16px 16px 16px 4px !important;
+    box-shadow: 0 1px 3px var(--freeland-shadow);
+    padding: 10px 14px !important;
+}
+
+/* ===== Área de envío de mensajes ===== */
+.messenger-sendCard {
+    background: #ffffff !important;
+    border-top: 1px solid var(--freeland-border) !important;
+    padding: 16px 20px !important;
+    box-shadow: 0 -1px 3px var(--freeland-shadow);
+}
+
+.messenger-sendCard button {
+    background: var(--freeland-primary) !important;
+    color: #ffffff !important;
+    border-radius: 50% !important;
+    width: 42px !important;
+    height: 42px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.2s ease;
+    border: none;
+}
+
+.messenger-sendCard button:hover {
+    background: var(--freeland-primary-dark) !important;
+    transform: scale(1.08);
+}
+
+.messenger-sendCard textarea {
+    border: 1px solid var(--freeland-border) !important;
+    border-radius: 24px !important;
+    padding: 12px 18px !important;
+    transition: all 0.2s ease;
+    background: var(--freeland-bg) !important;
+    resize: none;
+}
+
+.messenger-sendCard textarea:focus {
+    border-color: var(--freeland-primary) !important;
+    background: #ffffff !important;
+    box-shadow: 0 0 0 2px rgba(74, 144, 226, 0.1) !important;
+}
+
+/* ===== Botones de adjuntos ===== */
+.attachment-btn,
+.messenger-sendCard .attachment-btn {
+    color: var(--freeland-primary) !important;
+    transition: all 0.3s ease;
+}
+
+.attachment-btn:hover {
+    color: var(--freeland-primary-dark) !important;
+    transform: scale(1.1);
+}
+
+/* ===== Avatar y badges ===== */
+.avatar {
+    border: 2px solid var(--freeland-border) !important;
+    box-shadow: 0 1px 3px var(--freeland-shadow);
+}
+
+.avatar.av-l {
+    border-width: 3px !important;
+}
+
+.messenger-list-item.m-list-active .avatar {
+    border-color: var(--freeland-primary) !important;
+}
+
+/* ===== Badges de contador ===== */
+.messenger-list-item .avatar .avatar-status {
+    background: var(--freeland-primary) !important;
+    color: #ffffff !important;
+    font-weight: 700;
+    font-size: 11px;
+    border: 2px solid #ffffff !important;
+}
+
+/* ===== Favoritos ===== */
+.add-to-favorite.favorite {
+    color: #f39c12 !important;
+}
+
+/* ===== Scrollbar personalizado ===== */
+.app-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+.app-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.app-scroll::-webkit-scrollbar-thumb {
+    background: var(--freeland-border);
+    border-radius: 10px;
+}
+
+.app-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--freeland-text-muted);
+}
+
+/* ===== Indicador de escritura ===== */
+.typing-indicator .typing-dots .dot {
+    background: var(--freeland-primary) !important;
+}
+
+/* ===== Modal de configuración ===== */
+.app-modal .app-modal-body {
+    border-radius: 12px !important;
+}
+
+.app-modal .app-modal-header {
+    background: var(--freeland-primary) !important;
+    color: #ffffff !important;
+    border-radius: 12px 12px 0 0 !important;
+}
+
+/* ===== Botones de acciones ===== */
+.actions-btn {
+    color: var(--freeland-primary) !important;
+    transition: all 0.3s ease;
+}
+
+.actions-btn:hover {
+    color: var(--freeland-primary-dark) !important;
+    transform: scale(1.1);
+}
+
+/* ===== Info sidebar ===== */
+.messenger-infoView {
+    background: #ffffff !important;
+    border-left: 1px solid var(--freeland-border) !important;
+}
+
+.messenger-infoView-btns a {
+    border: 1px solid var(--freeland-border) !important;
+    color: var(--freeland-text) !important;
+    border-radius: 8px !important;
+    transition: all 0.3s ease;
+}
+
+.messenger-infoView-btns a:hover {
+    background: var(--freeland-primary) !important;
+    color: #ffffff !important;
+    border-color: var(--freeland-primary) !important;
+}
+
+/* ===== Timestamps ===== */
+.message-time,
+.message-hint {
+    color: var(--freeland-text-muted) !important;
+    font-size: 12px;
+}
+
+/* ===== Estados de conexión ===== */
+.internet-connection .ic-connected {
+    background: var(--freeland-success) !important;
+}
+
+.internet-connection .ic-connecting {
+    background: #ffc107 !important;
+}
+
+.internet-connection .ic-noInternet {
+    background: #dc3545 !important;
+}
+
+/* ===== Animaciones suaves ===== */
+.messenger-list-item,
+.message-card,
+.messenger-sendCard button,
+.avatar {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 768px) {
+    .messenger-list-item {
+        margin: 5px 5px !important;
+    }
+    
+    .messenger-sendCard {
+        padding: 10px !important;
+    }
+}
+
+/* ===== Efectos hover adicionales ===== */
+.messenger-list-item:not(.m-list-active):hover .avatar {
+    border-color: var(--freeland-primary);
+    transform: scale(1.05);
+}
+
+/* ===== Mensajes con archivos adjuntos ===== */
+.message-card .file-download {
+    background: var(--freeland-hover) !important;
+    color: var(--freeland-text) !important;
+    border: 1px solid var(--freeland-border) !important;
+    border-radius: 12px !important;
+    transition: all 0.2s ease;
+    padding: 12px 16px !important;
+}
+
+.message-card .file-download:hover {
+    background: var(--freeland-primary) !important;
+    color: #ffffff !important;
+    border-color: var(--freeland-primary) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px var(--freeland-shadow);
+}
+
+/* ===== Mejoras adicionales ===== */
+.messenger-list-item p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.messenger-list-item .avatar {
+    margin-right: 12px;
+}
+
+.message-card {
+    margin: 8px 0;
+}
+
+.message-time {
+    font-size: 11px;
+    margin-top: 4px;
+    opacity: 0.7;
+}
+
+/* ===== Botones de acción más modernos ===== */
+.messenger-sendCard .attachment-btn,
+.actions-btn {
+    padding: 8px;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+}
+
+.messenger-sendCard .attachment-btn:hover,
+.actions-btn:hover {
+    background: var(--freeland-hover);
+}
+
+/* ===== Mejorar el header de mensajes ===== */
+.m-header-messaging .user-name {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--freeland-text) !important;
+}
+
+/* ===== Placeholder más sutil ===== */
+.message-hint {
+    color: var(--freeland-text-muted) !important;
+    font-size: 14px;
+}
+
+/* ===== Separadores de fecha ===== */
+.message-date-separator {
+    background: var(--freeland-hover) !important;
+    color: var(--freeland-text-muted) !important;
+    padding: 4px 12px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
