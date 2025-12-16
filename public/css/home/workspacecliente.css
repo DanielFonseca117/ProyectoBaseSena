@@ -420,11 +420,94 @@ body {
     border-radius: 0.75rem;
     padding: 1.5rem;
     transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
 }
 
 .job-card:hover {
     box-shadow: 0 10px 25px rgba(147, 51, 234, 0.15);
     border-color: var(--purple-300);
+}
+
+.job-card.pending-approval-highlight {
+    border: 2px solid #fbbf24;
+    background: linear-gradient(135deg, #fffbeb 0%, white 100%);
+}
+
+.job-card.pending-approval-highlight:hover {
+    box-shadow: 0 10px 30px rgba(251, 191, 36, 0.3);
+    border-color: #f59e0b;
+}
+
+.approval-banner {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: white;
+    padding: 10px 16px;
+    margin: -1.5rem -1.5rem 1rem -1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    animation: slideInFromTop 0.3s ease-out;
+}
+
+@keyframes slideInFromTop {
+    from {
+        transform: translateY(-100%);
+        opacity: 0;
+    }
+    to {
+        transform: translateY(0);
+        opacity: 1;
+    }
+}
+
+.approval-banner svg {
+    flex-shrink: 0;
+}
+
+.notification-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: 6px;
+    animation: bounce-in 0.3s ease-out;
+}
+
+@keyframes bounce-in {
+    0% {
+        transform: scale(0);
+    }
+    50% {
+        transform: scale(1.2);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+/* Spinner de carga */
+.spinner {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
 }
 
 .job-card-header {
@@ -489,6 +572,22 @@ body {
     color: var(--amber-700);
 }
 
+.badge.pending-review {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: white;
+    font-weight: 600;
+    animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+    0%, 100% {
+        box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.4);
+    }
+    50% {
+        box-shadow: 0 0 0 8px rgba(251, 191, 36, 0);
+    }
+}
+
 .badge.active {
     background: linear-gradient(to right, var(--green-500), var(--emerald-500));
     color: white;
@@ -500,12 +599,22 @@ body {
 }
 
 .badge.proposals {
-    background: var(--purple-600);
-    color: white;
-    cursor: pointer;
-    transition: all 0.2s;
-    margin-top: 0.5rem;
-    display: inline-flex;
+    background: var(--purple-600) !important;
+    color: white !important;
+    cursor: pointer !important;
+    transition: all 0.2s !important;
+    margin-top: 1rem !important;
+    display: block !important;
+    width: fit-content !important;
+    padding: 0.5rem 1rem !important;
+    border-radius: 6px !important;
+    font-size: 0.875rem !important;
+    font-weight: 500 !important;
+    text-align: center !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: relative !important;
+    z-index: 10 !important;
 }
 
 
@@ -1487,4 +1596,211 @@ body {
 .star.filled {
     color: #fbbf24;
     fill: #fbbf24;
+}
+
+/* ============================================
+   ESTILOS PARA NUEVO SISTEMA DE APROBACIÓN
+   ============================================ */
+
+/* Job Review Modal */
+.job-review-info {
+    background: var(--gray-50);
+    border-radius: 8px;
+    padding: 20px;
+    margin: 20px 0;
+}
+
+.job-review-info h3 {
+    color: var(--purple-700);
+    margin-bottom: 12px;
+    font-size: 1.25rem;
+}
+
+.job-review-info p {
+    color: var(--gray-600);
+    margin: 8px 0;
+}
+
+.job-review-info strong {
+    color: var(--gray-900);
+}
+
+.review-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+/* Corrections Modal */
+.form-textarea {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--gray-300);
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    resize: vertical;
+    transition: border-color 0.3s ease;
+}
+
+.form-textarea:focus {
+    outline: none;
+    border-color: var(--purple-600);
+    box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.1);
+}
+
+.form-hint {
+    font-size: 12px;
+    color: var(--gray-500);
+    margin-top: 6px;
+}
+
+/* Rating Modal */
+.rating-stars {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    font-size: 40px;
+    margin: 20px 0;
+}
+
+.rating-stars .star {
+    cursor: pointer;
+    transition: all 0.2s ease;
+    color: var(--gray-300);
+    width: auto;
+    height: auto;
+}
+
+.rating-stars .star:hover,
+.rating-stars .star.selected {
+    color: #fbbf24;
+    transform: scale(1.1);
+}
+
+/* Notifications */
+.notification-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 16px;
+    border-bottom: 1px solid var(--gray-100);
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    position: relative;
+}
+
+.notification-item:hover {
+    background: var(--gray-50);
+}
+
+.notification-item.unread {
+    background: var(--purple-50);
+}
+
+.notification-icon {
+    font-size: 24px;
+    margin-right: 12px;
+    flex-shrink: 0;
+}
+
+.notification-content {
+    flex: 1;
+}
+
+.notification-message {
+    color: var(--gray-900);
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.notification-time {
+    color: var(--gray-500);
+    font-size: 12px;
+}
+
+.unread-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--purple-600);
+    border-radius: 50%;
+    position: absolute;
+    right: 16px;
+    top: 24px;
+}
+
+/* Pending Approval Badge */
+.job-card.pending-approval {
+    border: 2px solid var(--amber-600);
+    background: linear-gradient(to bottom, var(--amber-100), white);
+}
+
+.badge.pending {
+    background: var(--amber-600);
+    color: white;
+}
+
+/* Alert Styles */
+.alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin: 16px 0;
+}
+
+.alert-info {
+    background: var(--blue-100);
+    color: var(--blue-600);
+    border: 1px solid var(--blue-600);
+}
+
+.alert-warning {
+    background: var(--amber-100);
+    color: var(--amber-900);
+    border: 1px solid var(--amber-600);
+}
+
+/* Button Variants */
+.btn-success {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 12px rgba(251, 191, 36, 0.3);
+}
+
+.btn-success:hover {
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(251, 191, 36, 0.4);
+}
+
+.btn-warning {
+    background: var(--amber-600);
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.btn-warning:hover {
+    background: var(--amber-700);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.3);
+}
+
+/* Modal Size Variants */
+.modal-content-md {
+    max-width: 600px;
 }

@@ -93,4 +93,10 @@ class User extends Authenticatable
     {
         return $this->ratingsReceived()->avg('rating');
     }
+
+    // Notificaciones de workspace
+    public function workspaceNotifications()
+    {
+        return $this->hasMany(WorkspaceNotification::class, 'user_id');
+    }
 }

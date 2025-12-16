@@ -116,6 +116,8 @@ async function loadMyProposals() {
  * Cargar trabajos asignados (en progreso)
  */
 async function loadMyJobs() {
+    console.log('💼 Cargando mis trabajos asignados...');
+    
     try {
         const response = await fetch('/api/workspace-freelancer/jobs/assigned', {
             method: 'GET',
@@ -125,19 +127,46 @@ async function loadMyJobs() {
             }
         });
 
+        console.log('📡 Respuesta mis trabajos:', response.status);
+
         if (!response.ok) {
             throw new Error('Error al cargar trabajos asignados');
         }
 
         const data = await response.json();
+        console.log('✅ Trabajos asignados recibidos:', data);
         
         if (data.success) {
-            appState.assignedJobs = data.jobs;
+            // Formatear trabajos asignados y agregarlos a appState.jobs
+            const formattedJobs = data.jobs.map(job => ({
+                id: job.id.toString(),
+                title: job.title,
+                description: job.description,
+                budget: parseFloat(job.budget),
+                duration: job.duration,
+                category: job.category,
+                skills: Array.isArray(job.skills) ? job.skills : JSON.parse(job.skills || '[]'),
+                postedDate: job.created_at ? job.created_at.split('T')[0] : new Date().toISOString().split('T')[0],
+                status: job.status, // Mantener el status original (in-progress, pending-approval, completed)
+                originalStatus: job.status, // Guardar status original
+                proposalStatus: 'accepted', // Esto indica que el freelancer fue aceptado
+                client: job.client ? job.client.name : 'Cliente',
+                client_id: job.client_id, // ID del cliente para el chat
+                clientId: job.client_id, // Alias para compatibilidad
+                clientAvatar: job.client && job.client.avatar ? `/storage/${job.client.avatar}` : `https://ui-avatars.com/api/?name=${encodeURIComponent(job.client ? job.client.name : 'Cliente')}`,
+                startDate: job.started_at ? job.started_at.split('T')[0] : null,
+                completionRequest: job.completion_request || null // Incluir información de correcciones
+            }));
+            
+            // Reemplazar appState.jobs con los trabajos asignados formateados
+            appState.jobs = formattedJobs;
+            
+            console.log('📝 Trabajos formateados:', appState.jobs);
             if (typeof renderMyJobs === 'function') renderMyJobs();
             return data.jobs;
         }
     } catch (error) {
-        console.error('Error:', error);
+        console.error('❌ Error:', error);
         showNotification('Error al cargar tus trabajos', 'error');
     }
 }
@@ -162,9 +191,28 @@ async function loadJobHistory() {
         const data = await response.json();
         
         if (data.success) {
-            appState.jobHistory = data.jobs;
+            // Formatear trabajos del historial
+            appState.jobHistory = data.jobs.map(job => ({
+                id: job.id.toString(),
+                title: job.title,
+                description: job.description,
+                budget: parseFloat(job.budget),
+                duration: job.duration,
+                category: job.category,
+                skills: Array.isArray(job.skills) ? job.skills : JSON.parse(job.skills || '[]'),
+                status: 'completed',
+                client: job.client ? job.client.name : 'Cliente',
+                client_id: job.client_id,
+                clientId: job.client_id,
+                clientAvatar: job.client && job.client.avatar ? `/storage/${job.client.avatar}` : `https://ui-avatars.com/api/?name=${encodeURIComponent(job.client ? job.client.name : 'Cliente')}`,
+                startDate: job.started_at ? job.started_at.split('T')[0] : null,
+                completedDate: job.completed_at ? job.completed_at.split('T')[0] : null,
+                rating: job.ratings && job.ratings.length > 0 ? job.ratings[0].rating : null,
+                completionRequest: job.completion_request || null
+            }));
+            
             if (typeof renderHistory === 'function') renderHistory();
-            return data.jobs;
+            return appState.jobHistory;
         }
     } catch (error) {
         console.error('Error:', error);
@@ -275,7 +323,16 @@ async function completeJob(jobId) {
         return;
     }
 
+    const confirmBtn = document.getElementById('confirmCompleteJob');
+    const originalText = confirmBtn ? confirmBtn.innerHTML : '';
+    
     try {
+        // Mostrar spinner
+        if (confirmBtn) {
+            confirmBtn.disabled = true;
+            confirmBtn.innerHTML = '<svg class="spinner" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10" opacity="0.25"></circle><path d="M12 2a10 10 0 0 1 10 10" opacity="0.75"></path></svg> Enviando...';
+        }
+        
         const response = await fetch(`/api/workspace-freelancer/jobs/${jobId}/status`, {
             method: 'PUT',
             headers: {
@@ -295,11 +352,31 @@ async function completeJob(jobId) {
         
         if (data.success) {
             showNotification(data.message, 'success');
-            await loadMyJobs();
+            
+            // Actualizar el trabajo localmente de inmediato
+            const jobIndex = appState.jobs.findIndex(j => j.id === jobId);
+            if (jobIndex !== -1) {
+                appState.jobs[jobIndex].status = 'pending-approval';
+                appState.jobs[jobIndex].originalStatus = 'pending-approval';
+            }
+            
+            // Re-renderizar inmediatamente
+            if (typeof renderMyJobs === 'function') {
+                renderMyJobs();
+            }
+            
+            // Recargar en segundo plano para sincronizar con el servidor
+            loadMyJobs();
         }
     } catch (error) {
         console.error('Error:', error);
         showNotification(error.message || 'Error al completar el trabajo', 'error');
+    } finally {
+        // Restaurar botón
+        if (confirmBtn) {
+            confirmBtn.disabled = false;
+            confirmBtn.innerHTML = originalText;
+        }
     }
 }
 

@@ -1,4 +1,4 @@
-@extends('home.layouts.app')
+@extends('home.layouts.blanck')
 
 @section('title', 'Workspace | Cliente')
 @section('menu-workspace-cliente', 'active')
@@ -9,6 +9,7 @@
 @endpush
 
 @push('scripts')
+<script src="{{ asset('js/home/workspace-notifications.js') }}"></script>
 <script src="{{ asset('js/home/workspacecliente.js') }}"></script>
 <script src="{{ asset('js/home/workspacecliente-api.js') }}"></script>
 @endpush
@@ -454,6 +455,135 @@
                 <button type="button" class="btn-secondary" id="cancelDeleteJob">Cancelar</button>
                 <button type="button" class="btn-danger" id="confirmDeleteJob">Eliminar</button>
             </div>
+        </div>
+    </div>
+
+    <!-- Job Review Modal (Revisar trabajo entregado) -->
+    <div class="modal" id="jobReviewModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Revisión de Trabajo Entregado</h2>
+                <button class="modal-close" id="closeJobReviewModal">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="job-review-info">
+                <h3 id="reviewJobTitle"></h3>
+                <p>Freelancer: <strong id="reviewFreelancerName"></strong></p>
+                <p>Fecha de entrega: <span id="reviewSubmissionDate"></span></p>
+            </div>
+
+            <div class="alert alert-info" style="margin: 20px 0;">
+                ℹ️ Revisa cuidadosamente el trabajo entregado antes de tomar una decisión.
+            </div>
+            
+            <div class="review-actions" style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn-success" id="btnApproveJob" style="flex: 1;">
+                    ✅ Aprobar y Finalizar
+                </button>
+                <button class="btn-warning" id="btnRequestCorrections" style="flex: 1;">
+                    🔄 Solicitar Correcciones
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Corrections Modal (Solicitar correcciones) -->
+    <div class="modal" id="correctionsModal">
+        <div class="modal-content modal-content-md">
+            <div class="modal-header">
+                <h2 class="modal-title">Solicitar Correcciones</h2>
+                <button class="modal-close" id="closeCorrectionsModal">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            
+            <p class="modal-description">
+                Describe detalladamente los cambios o correcciones que necesitas:
+            </p>
+            
+            <form id="correctionsForm">
+                <div class="form-group">
+                    <label for="correctionsMessage">Mensaje de correcciones *</label>
+                    <textarea 
+                        id="correctionsMessage" 
+                        class="form-textarea" 
+                        rows="6"
+                        placeholder="Ejemplo:&#10;- Por favor ajusta el color del logo a azul #2563eb&#10;- El texto del eslogan debe ser más grande&#10;- Falta incluir la versión en blanco y negro"
+                        required
+                        maxlength="1000"></textarea>
+                    <p class="form-hint">
+                        <span id="correctionsCount">0</span> / 1000 caracteres
+                    </p>
+                </div>
+                
+                <div class="alert alert-info">
+                    💡 Tip: Sé específico para que el freelancer entienda exactamente qué cambiar
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" id="cancelCorrections">Cancelar</button>
+                    <button type="submit" class="btn-primary">Enviar Correcciones</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Rating Modal (Calificar freelancer) -->
+    <div class="modal" id="ratingModal">
+        <div class="modal-content modal-content-md">
+            <div class="modal-header">
+                <h2 class="modal-title">Calificar Freelancer</h2>
+                <button class="modal-close" id="closeRatingModal">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            
+            <div style="text-align: center; margin: 20px 0;">
+                <p>¿Cómo fue tu experiencia trabajando con <strong id="ratingFreelancerName"></strong>?</p>
+            </div>
+
+            <form id="ratingForm">
+                <div class="form-group">
+                    <label>Calificación *</label>
+                    <div class="rating-stars" id="ratingStars">
+                        <span class="star" data-rating="1">★</span>
+                        <span class="star" data-rating="2">★</span>
+                        <span class="star" data-rating="3">★</span>
+                        <span class="star" data-rating="4">★</span>
+                        <span class="star" data-rating="5">★</span>
+                    </div>
+                    <input type="hidden" id="ratingValue" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="ratingComment">Comentario (opcional)</label>
+                    <textarea 
+                        id="ratingComment" 
+                        class="form-textarea" 
+                        rows="4"
+                        placeholder="Comparte tu experiencia con este freelancer..."
+                        maxlength="500"></textarea>
+                    <p class="form-hint">
+                        <span id="ratingCommentCount">0</span> / 500 caracteres
+                    </p>
+                </div>
+                
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" id="cancelRating">Omitir</button>
+                    <button type="submit" class="btn-primary">Enviar Calificación</button>
+                </div>
+            </form>
         </div>
     </div>
 

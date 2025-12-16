@@ -66,7 +66,7 @@
                     </div>
 
                     <div class="dropdown-menu">
-                        <a href="{{ route('perfil.edit') }}" class="dropdown-item">Perfil</a>
+                        <a href="{{ route('el.perfil') }}" class="dropdown-item">Perfil</a>
                         <a href="#"
                            class="dropdown-item"
                            onclick="event.preventDefault(); document.getElementById('logout-form').submit();">

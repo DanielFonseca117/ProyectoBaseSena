@@ -62,6 +62,12 @@ class JobWorkspace extends Model
         return $this->hasMany(JobRating::class, 'job_id');
     }
 
+    // Solicitud de completación
+    public function completionRequest()
+    {
+        return $this->hasOne(JobCompletionRequest::class, 'job_id')->latest();
+    }
+
     // Scopes
     public function scopePublished($query)
     {

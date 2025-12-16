@@ -1,4 +1,4 @@
-@extends('home.layouts.app')
+@extends('home.layouts.blanck')
 
 @section('title', 'Workspace | Freelancer')
 @section('menu-workspace-freelancer', 'active')
@@ -9,6 +9,7 @@
 @endpush
 
 @push('scripts')
+<script src="{{ asset('js/home/workspace-notifications.js') }}"></script>
 <script src="{{ asset('js/home/workspacefreelancer.js') }}"></script>
 <script src="{{ asset('js/home/workspacefreelancer-api.js') }}"></script>
 @endpush
@@ -183,6 +184,8 @@
                     </div>
 
                     <div id="activeJobsContent" class="subtab-content active">
+                        <!-- Contenedor para banners de correcciones solicitadas -->
+                        <div id="correctionsContainer"></div>
                         <div class="jobs-grid" id="activeJobsGrid"></div>
                     </div>
 

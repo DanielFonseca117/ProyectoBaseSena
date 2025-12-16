@@ -63,6 +63,10 @@ Route::middleware(['auth', 'role:cliente'])->group(function(){
         return view('home.home.ajustes');
     })->name('ajustes');
 
+    Route::get('/el-perfil', function () {
+        return view('home.home.perfil');
+    })->name('el.perfil');
+
     // API Workspace Cliente
     Route::prefix('api/workspace-cliente')->group(function () {
         Route::get('/jobs', [App\Http\Controllers\WorkspaceClienteController::class, 'index']);
@@ -75,6 +79,9 @@ Route::middleware(['auth', 'role:cliente'])->group(function(){
         Route::get('/freelancers/search', [App\Http\Controllers\WorkspaceClienteController::class, 'searchFreelancers']);
         Route::post('/jobs/{id}/complete', [App\Http\Controllers\WorkspaceClienteController::class, 'completeJob']);
         Route::post('/jobs/{id}/rate', [App\Http\Controllers\WorkspaceClienteController::class, 'rateFreelancer']);
+        Route::post('/jobs/{id}/approve-completion', [App\Http\Controllers\WorkspaceClienteController::class, 'approveCompletion']);
+        Route::post('/jobs/{id}/request-corrections', [App\Http\Controllers\WorkspaceClienteController::class, 'requestCorrections']);
+        Route::get('/jobs/history', [App\Http\Controllers\WorkspaceClienteController::class, 'getHistory']);
     });
 
     // API Workspace Freelancer
@@ -87,6 +94,13 @@ Route::middleware(['auth', 'role:cliente'])->group(function(){
         Route::delete('/proposals/{id}', [App\Http\Controllers\WorkspaceFreelancerController::class, 'withdrawProposal']);
         Route::post('/jobs/{id}/rate', [App\Http\Controllers\WorkspaceFreelancerController::class, 'rateClient']);
         Route::put('/jobs/{id}/status', [App\Http\Controllers\WorkspaceFreelancerController::class, 'updateJobStatus']);
+    });
+
+    // API Notificaciones Workspace
+    Route::prefix('api/workspace')->group(function () {
+        Route::get('/notifications', [App\Http\Controllers\WorkspaceNotificationController::class, 'index']);
+        Route::post('/notifications/{id}/read', [App\Http\Controllers\WorkspaceNotificationController::class, 'markAsRead']);
+        Route::post('/notifications/read-all', [App\Http\Controllers\WorkspaceNotificationController::class, 'markAllAsRead']);
     });
 
 });

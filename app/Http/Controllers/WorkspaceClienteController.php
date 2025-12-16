@@ -15,7 +15,7 @@ class WorkspaceClienteController extends Controller
     public function index()
     {
         $jobs = Auth::user()->publishedJobs()
-            ->with(['proposals.freelancer', 'assignedFreelancer', 'ratings'])
+            ->with(['proposals.freelancer', 'assignedFreelancer', 'ratings', 'completionRequest'])
             ->withCount(['proposals as pending_proposals_count' => function($query) {
                 $query->where('status', 'pending');
             }])
@@ -108,6 +108,21 @@ class WorkspaceClienteController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Trabajo eliminado exitosamente'
+        ]);
+    }
+
+    // Obtener historial de trabajos completados
+    public function getHistory()
+    {
+        $completedJobs = Auth::user()->publishedJobs()
+            ->where('status', 'completed')
+            ->with(['assignedFreelancer', 'ratings'])
+            ->orderBy('completed_at', 'desc')
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'jobs' => $completedJobs
         ]);
     }
 
@@ -287,6 +302,78 @@ class WorkspaceClienteController extends Controller
             'success' => true,
             'message' => 'Calificación enviada exitosamente',
             'rating' => $rating
+        ]);
+    }
+
+    // Aprobar completación del trabajo
+    public function approveCompletion($jobId)
+    {
+        $job = Auth::user()->publishedJobs()->with(['assignedFreelancer', 'completionRequest'])->findOrFail($jobId);
+
+        if ($job->status !== 'pending-approval') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Este trabajo no está pendiente de aprobación'
+            ], 400);
+        }
+
+        // Marcar trabajo como completado
+        $job->markAsCompleted();
+
+        // Actualizar solicitud de completación
+        if ($job->completionRequest) {
+            $job->completionRequest->update([
+                'status' => 'approved',
+                'reviewed_at' => now()
+            ]);
+        }
+
+        // Notificar al freelancer
+        \App\Services\WorkspaceNotificationService::notifyJobApproved($job);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Trabajo aprobado exitosamente',
+            'job' => $job,
+            'open_rating_modal' => true // Indicador para abrir modal de calificación
+        ]);
+    }
+
+    // Solicitar correcciones
+    public function requestCorrections(Request $request, $jobId)
+    {
+        $validated = $request->validate([
+            'message' => 'required|string|max:1000'
+        ]);
+
+        $job = Auth::user()->publishedJobs()->with(['assignedFreelancer', 'client', 'completionRequest'])->findOrFail($jobId);
+
+        if ($job->status !== 'pending-approval') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Este trabajo no está pendiente de aprobación'
+            ], 400);
+        }
+
+        // Volver a in-progress
+        $job->update(['status' => 'in-progress']);
+
+        // Actualizar solicitud de completación
+        if ($job->completionRequest) {
+            $job->completionRequest->update([
+                'status' => 'rejected',
+                'rejection_reason' => $validated['message'],
+                'reviewed_at' => now()
+            ]);
+        }
+
+        // Notificar al freelancer con las correcciones
+        \App\Services\WorkspaceNotificationService::notifyCorrectionsRequested($job, $validated['message']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Correcciones enviadas al freelancer',
+            'job' => $job
         ]);
     }
 }

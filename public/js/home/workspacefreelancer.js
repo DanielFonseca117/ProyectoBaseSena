@@ -221,9 +221,9 @@ const appState = {
             read: false
         }
     ],
+    jobHistory: [],
     currentTab: 'explore',
     currentJobForProposal: null,
-    currentJobForChat: null,
     currentJobToComplete: null,
     searchQuery: ''
 };
@@ -325,11 +325,35 @@ function switchTab(tab) {
         'messages': 'messagesTab'
     };
     document.getElementById(tabMap[tab]).classList.add('active');
-    // Render content
-    if (tab === 'explore') renderExploreJobs();
-    if (tab === 'proposals') renderRequestsGrid();
-    if (tab === 'my-jobs') renderMyJobs();
-    if (tab === 'history') renderHistory();
+    // Render content - Cargar desde API si existe la función
+    if (tab === 'explore') {
+        if (typeof loadExploreJobs === 'function') {
+            loadExploreJobs();
+        } else {
+            renderExploreJobs();
+        }
+    }
+    if (tab === 'proposals') {
+        if (typeof loadMyProposals === 'function') {
+            loadMyProposals();
+        } else {
+            renderRequestsGrid();
+        }
+    }
+    if (tab === 'my-jobs') {
+        if (typeof loadMyJobs === 'function') {
+            loadMyJobs();
+        } else {
+            renderMyJobs();
+        }
+    }
+    if (tab === 'history') {
+        if (typeof loadJobHistory === 'function') {
+            loadJobHistory();
+        } else {
+            renderHistory();
+        }
+    }
     if (tab === 'messages') renderMessages();
 }
 // Renderiza las solicitudes (invitaciones) y empty state dinámicamente
@@ -724,14 +748,82 @@ function switchMyJobsTab(subtab) {
 }
 
 function renderMyJobs() {
-    const activeJobs = appState.jobs.filter(job => job.proposalStatus === 'accepted');
+    // Filtrar trabajos activos: accepted proposals con status in-progress o pending-approval
+    const activeJobs = appState.jobs.filter(job => 
+        job.proposalStatus === 'accepted' && 
+        (job.status === 'in-progress' || job.status === 'pending-approval')
+    );
     const pendingJobs = appState.jobs.filter(job => job.proposalStatus === 'pending');
     
     document.getElementById('activeJobsCount').textContent = activeJobs.length;
     document.getElementById('pendingJobsCount').textContent = pendingJobs.length;
     
+    renderCorrectionsBanner(activeJobs);
     renderActiveJobs(activeJobs);
     renderPendingJobs(pendingJobs);
+}
+
+function renderCorrectionsBanner(jobs) {
+    const container = document.getElementById('correctionsContainer');
+    if (!container) return;
+    
+    // Buscar trabajos con correcciones solicitadas
+    const jobsWithCorrections = jobs.filter(job => 
+        job.status === 'in-progress' &&
+        job.completionRequest && 
+        job.completionRequest.status === 'rejected' &&
+        job.completionRequest.rejection_reason
+    );
+    
+    if (jobsWithCorrections.length === 0) {
+        container.innerHTML = '';
+        return;
+    }
+    
+    container.innerHTML = jobsWithCorrections.map(job => `
+        <div class="correction-notice" data-job-id="${job.id}">
+            <div class="correction-header">
+                <span class="correction-icon">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                        <line x1="12" y1="9" x2="12" y2="13"></line>
+                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                    </svg>
+                </span>
+                <div class="correction-title">
+                    <h4>⚠️ Correcciones Solicitadas</h4>
+                    <span class="job-title-ref">${job.title}</span>
+                </div>
+                <button class="btn-dismiss-correction" onclick="dismissCorrections('${job.id}')" title="Ocultar">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                </button>
+            </div>
+            <div class="correction-content">
+                <p class="correction-from">Mensaje del cliente:</p>
+                <div class="correction-message">
+                    "${job.completionRequest.rejection_reason}"
+                </div>
+                <p class="correction-time">📅 ${new Date(job.completionRequest.reviewed_at || Date.now()).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })}</p>
+            </div>
+            <div class="correction-actions">
+                <button class="btn-chat-action" onclick="openChatWithClient('${job.clientId}')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                    </svg>
+                    Chatear con Cliente
+                </button>
+                <button class="btn-understood" onclick="dismissCorrections('${job.id}')">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    Entendido
+                </button>
+            </div>
+        </div>
+    `).join('');
 }
 
 function renderActiveJobs(jobs) {
@@ -763,17 +855,30 @@ function renderActiveJobs(jobs) {
                         <p>${job.client}</p>
                     </div>
                 </div>
-                <span class="badge active">
+                <span class="badge ${job.status === 'pending-approval' ? 'pending' : 'active'}">
                     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        ${job.status === 'pending-approval' ? 
+                            '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>' :
+                            '<path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline>'
+                        }
                     </svg>
-                    Activo
+                    ${job.status === 'pending-approval' ? 'Esperando Aprobación' : 'Activo'}
                 </span>
             </div>
             
             <h2 class="job-title">${job.title}</h2>
             <p class="job-description">${job.description}</p>
+            
+            ${job.status === 'pending-approval' ? `
+                <div class="alert alert-info">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <span>El cliente está revisando tu entrega</span>
+                </div>
+            ` : ''}
             
             <div class="job-details">
                 <div class="job-detail">
@@ -819,19 +924,22 @@ function renderActiveJobs(jobs) {
             </div>
             
             <div class="job-actions">
-                <button class="btn-outline" onclick="openChatModal('${job.id}')">
+                <button class="btn-outline" onclick="openChatWithClient('${job.clientId}')">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                     </svg>
                     Chat
                 </button>
-                <button class="btn-primary" onclick="openCompleteJobModal('${job.id}')">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                    </svg>
-                    Marcar Completado
-                </button>
+                ${job.status === 'pending-approval' ? 
+                    '<button class="btn-secondary" disabled>Esperando Aprobación...</button>' :
+                    `<button class="btn-primary" onclick="openCompleteJobModal('${job.id}')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                        </svg>
+                        Marcar Completado
+                    </button>`
+                }
             </div>
         </div>
     `).join('');
@@ -927,122 +1035,10 @@ function renderPendingJobs(jobs) {
     `).join('');
 }
 
-// Chat Modal
-function openChatModal(jobId) {
-    const job = appState.jobs.find(j => j.id === jobId);
-    appState.currentJobForChat = job;
-    
-    document.getElementById('chatHeaderInfo').innerHTML = `
-        <img src="${job.clientAvatar}" alt="${job.client}" class="chat-header-avatar">
-        <div>
-            <div class="chat-header-client">${job.client}</div>
-            <div class="chat-header-job">${job.title}</div>
-        </div>
-    `;
-    
-    renderChatMessages(jobId);
-    document.getElementById('chatModal').classList.add('active');
-    
-    // Scroll to bottom
-    setTimeout(() => {
-        const messagesContainer = document.getElementById('chatMessages');
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    }, 100);
-}
-
-function initChatModal() {
-    const modal = document.getElementById('chatModal');
-    const form = document.getElementById('chatForm');
-    const closeBtn = document.getElementById('closeChatModal');
-    
-    form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const input = document.getElementById('chatInput');
-        const content = input.value.trim();
-        
-        if (content && appState.currentJobForChat) {
-            sendMessage(appState.currentJobForChat.id, content);
-            input.value = '';
-        }
-    });
-    
-    closeBtn.addEventListener('click', () => modal.classList.remove('active'));
-    
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) modal.classList.remove('active');
-    });
-}
-
-function renderChatMessages(jobId) {
-    const messages = appState.messages.filter(msg => msg.jobId === jobId);
-    const container = document.getElementById('chatMessages');
-    
-    if (messages.length === 0) {
-        container.innerHTML = `
-            <div class="chat-empty">
-                <div class="chat-empty-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="22" y1="2" x2="11" y2="13"></line>
-                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                    </svg>
-                </div>
-                <p>No hay mensajes aún</p>
-                <p>Inicia la conversación con el cliente</p>
-            </div>
-        `;
-        return;
-    }
-    
-    let html = '';
-    let lastDate = '';
-    
-    messages.forEach((msg, index) => {
-        const msgDate = formatChatDate(msg.timestamp);
-        
-        if (msgDate !== lastDate) {
-            html += `
-                <div class="chat-date-divider">
-                    <span class="chat-date-label">${msgDate}</span>
-                </div>
-            `;
-            lastDate = msgDate;
-        }
-        
-        const job = appState.currentJobForChat;
-        html += `
-            <div class="chat-message ${msg.sender}">
-                <div class="chat-message-content">
-                    ${msg.sender === 'client' ? `<p class="chat-message-sender">${job.client}</p>` : ''}
-                    <div class="chat-message-bubble">
-                        <p class="chat-message-text">${msg.content}</p>
-                    </div>
-                    <p class="chat-message-time">${formatTime(msg.timestamp)}</p>
-                </div>
-            </div>
-        `;
-    });
-    
-    container.innerHTML = html;
-}
-
-function sendMessage(jobId, content) {
-    const newMessage = {
-        id: Date.now().toString(),
-        jobId,
-        sender: 'freelancer',
-        content,
-        timestamp: new Date().toISOString()
-    };
-    
-    appState.messages.push(newMessage);
-    renderChatMessages(jobId);
-    renderMessages();
-    
-    // Scroll to bottom
-    setTimeout(() => {
-        const messagesContainer = document.getElementById('chatMessages');
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    }, 100);
+// Chat - Redirect to Chatify
+function openChatWithClient(clientId) {
+    // Redirect to Chatify messenger with the client's user ID
+    window.location.href = `/chatify/${clientId}`;
 }
 
 // Complete Job Modal
@@ -1051,7 +1047,7 @@ function openCompleteJobModal(jobId) {
     appState.currentJobToComplete = job;
     
     document.getElementById('completeJobDescription').textContent = 
-        `Esta acción moverá el trabajo "${job.title}" a tu historial. Asegúrate de que el cliente esté satisfecho antes de marcarlo como completado.`;
+        `Esto enviará el trabajo "${job.title}" al cliente para que revise tu entrega. El cliente podrá aprobar el trabajo o solicitar correcciones.`;
     
     document.getElementById('completeJobModal').classList.add('active');
 }
@@ -1093,10 +1089,13 @@ function completeJob(jobId) {
 
 // History
 function renderHistory() {
-    const completedJobs = appState.jobs.filter(job => job.status === 'completed');
+    const completedJobs = appState.jobHistory || [];
     
-    const totalEarnings = completedJobs.reduce((sum, job) => sum + job.budget, 0);
-    const ratingsAvg = completedJobs.filter(job => job.rating).reduce((sum, job) => sum + (job.rating || 0), 0) / completedJobs.filter(job => job.rating).length || 0;
+    const totalEarnings = completedJobs.reduce((sum, job) => sum + (job.budget || 0), 0);
+    const jobsWithRating = completedJobs.filter(job => job.rating);
+    const ratingsAvg = jobsWithRating.length > 0 
+        ? jobsWithRating.reduce((sum, job) => sum + job.rating, 0) / jobsWithRating.length 
+        : 0;
     
     document.getElementById('completedJobsCount').textContent = completedJobs.length;
     document.getElementById('totalEarnings').textContent = `$${totalEarnings.toLocaleString()}`;
@@ -1257,7 +1256,6 @@ function init() {
     initExploreJobs();
     initMyJobs();
     initProposalModal();
-    initChatModal();
     initCompleteJobModal();
     initMeetingModal();
     // Render initial content - MODIFICADO PARA USAR API
@@ -1271,6 +1269,28 @@ function init() {
     renderHistory();
     renderMessages();
 }
+
+// ============================================
+// FUNCIONES ADICIONALES PARA CORRECCIONES
+// ============================================
+
+function dismissCorrections(jobId) {
+    // Simplemente ocultar el banner, el usuario ya fue notificado
+    const banner = event.target.closest('.correction-notice');
+    if (banner) {
+        banner.style.display = 'none';
+        showNotification('¡Adelante! Trabaja en las correcciones y vuelve a entregar cuando estés listo.', 'success');
+    }
+}
+
+function openChatWithClient(clientId) {
+    // Redirigir a Chatify con el cliente
+    window.open(`/chatify/${clientId}`, '_blank');
+}
+
+// Make functions available globally
+window.dismissCorrections = dismissCorrections;
+window.openChatWithClient = openChatWithClient;
 
 // Start app when DOM is ready
 if (document.readyState === 'loading') {

@@ -207,8 +207,6 @@ const appState = {
     currentJobToComplete: null,
     currentJobForProposals: null,
     currentFreelancerForMeeting: null,
-    currentJobForChat: null,
-    currentFreelancerForChat: null,
     searchQuery: ''
 };
 
@@ -426,11 +424,20 @@ function switchMyJobsSubtab(subtab) {
 
 function renderMyJobs() {
     const publishedJobs = appState.jobs.filter(job => job.status === 'published');
-    const inProgressJobs = appState.jobs.filter(job => job.status === 'in-progress');
+    const inProgressJobs = appState.jobs.filter(job => job.status === 'in-progress' || job.status === 'pending-approval');
+    const pendingApprovalJobs = appState.jobs.filter(job => job.status === 'pending-approval');
     const completedJobs = appState.jobs.filter(job => job.status === 'completed');
     
     document.getElementById('publishedJobsCount').textContent = publishedJobs.length;
-    document.getElementById('inProgressJobsCount').textContent = inProgressJobs.length;
+    
+    // Mostrar contador con badge si hay trabajos pendientes de aprobación
+    const inProgressCount = document.getElementById('inProgressJobsCount');
+    if (pendingApprovalJobs.length > 0) {
+        inProgressCount.innerHTML = `${inProgressJobs.length} <span class="notification-badge">${pendingApprovalJobs.length}</span>`;
+    } else {
+        inProgressCount.textContent = inProgressJobs.length;
+    }
+    
     document.getElementById('completedJobsCount').textContent = completedJobs.length;
     
     renderPublishedJobs(publishedJobs);
@@ -460,6 +467,7 @@ function renderPublishedJobs(jobs) {
     grid.innerHTML = jobs.map(job => {
         // Usar el contador del API si existe, sino fallback a appState.proposals
         const proposalCount = job.pending_proposals_count ?? appState.proposals.filter(p => p.jobId === job.id && p.status === 'pending').length;
+        console.log(`Trabajo ${job.title}: proposalCount = ${proposalCount}, pending_proposals_count = ${job.pending_proposals_count}`);
         
         return `
             <div class="job-card">
@@ -558,15 +566,28 @@ function renderInProgressJobs(jobs) {
         return;
     }
     
-    grid.innerHTML = jobs.map(job => `
-        <div class="job-card">
-            <div class="job-card-header">
-                <span class="badge active">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"></circle>
-                        <polyline points="12 6 12 12 16 14"></polyline>
+    grid.innerHTML = jobs.map(job => {
+        const isPendingApproval = job.status === 'pending-approval';
+        return `
+        <div class="job-card ${isPendingApproval ? 'pending-approval-highlight' : ''}">
+            ${isPendingApproval ? `
+                <div class="approval-banner">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
                     </svg>
-                    En Progreso
+                    <span>¡Trabajo entregado! Revisa la entrega</span>
+                </div>
+            ` : ''}
+            <div class="job-card-header">
+                <span class="badge ${isPendingApproval ? 'pending-review' : 'active'}">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        ${isPendingApproval ? 
+                            '<path d="M9 11l3 3L22 4"></path><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>' :
+                            '<circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>'
+                        }
+                    </svg>
+                    ${isPendingApproval ? 'Revisar Entrega' : 'En Progreso'}
                 </span>
             </div>
             
@@ -612,31 +633,34 @@ function renderInProgressJobs(jobs) {
             </div>
             
             <div class="job-actions">
-                <button class="btn-outline" onclick="openChatModal('${job.id}', '${job.assignedFreelancer.id}')">
+                <button class="btn-outline" onclick="openChatWithFreelancer('${job.assignedFreelancer?.id || job.assigned_freelancer_id}')">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
                     </svg>
                     Chat
                 </button>
-                <button class="btn-outline" onclick="openMeetingModal('${job.assignedFreelancer.id}', '${job.id}')">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                        <line x1="16" y1="2" x2="16" y2="6"></line>
-                        <line x1="8" y1="2" x2="8" y2="6"></line>
-                        <line x1="3" y1="10" x2="21" y2="10"></line>
-                    </svg>
-                    Reunión
-                </button>
-                <button class="btn-primary" onclick="openCompleteJobModal('${job.id}')">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                    </svg>
-                    Marcar Terminado
-                </button>
+                ${isPendingApproval ? `
+                    <button class="btn-success" onclick="openJobReviewModal('${job.id}')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                            <polyline points="14 2 14 8 20 8"></polyline>
+                        </svg>
+                        Revisar Entrega
+                    </button>
+                ` : `
+                    <button class="btn-outline" onclick="openMeetingModal('${job.assignedFreelancer?.id || job.assigned_freelancer_id}', '${job.id}')">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        Reunión
+                    </button>
+                `}
             </div>
         </div>
-    `).join('');
+    `}).join('');
 }
 
 function renderCompletedJobs(jobs) {
@@ -959,7 +983,14 @@ function renderProposals() {
     }).join('');
 }
 
-function acceptProposal(proposalId) {
+async function acceptProposal(proposalId) {
+    // USAR API - importado de workspacecliente-api.js
+    if (typeof window.acceptProposalAPI === 'function') {
+        await window.acceptProposalAPI(proposalId);
+        return;
+    }
+    
+    // Fallback a datos fake
     const proposal = appState.proposals.find(p => p.id === proposalId);
     if (!proposal) return;
     
@@ -1237,7 +1268,7 @@ function renderMessages() {
         const unreadCount = jobMessages.filter(msg => msg.sender === 'freelancer').length;
         
         return `
-            <div class="message-card" onclick="openChatModal('${job.id}', '${job.assignedFreelancer.id}')">
+            <div class="message-card" onclick="openChatWithFreelancer('${job.assignedFreelancer.id}')">
                 <div class="message-card-content">
                     <div class="message-avatar-wrapper">
                         <img src="${job.assignedFreelancer.avatar}" alt="${job.assignedFreelancer.name}" class="message-avatar">
@@ -1271,126 +1302,10 @@ function renderMessages() {
     }).join('');
 }
 
-// Chat Modal
-function openChatModal(jobId, freelancerId) {
-    const job = appState.jobs.find(j => j.id === jobId);
-    const freelancer = appState.freelancers.find(f => f.id === freelancerId);
-    
-    appState.currentJobForChat = job;
-    appState.currentFreelancerForChat = freelancer;
-    
-    document.getElementById('chatHeaderInfo').innerHTML = `
-        <img src="${freelancer.avatar}" alt="${freelancer.name}" class="chat-header-avatar">
-        <div>
-            <div class="chat-header-name">${freelancer.name}</div>
-            <div class="chat-header-job">${job.title}</div>
-        </div>
-    `;
-    
-    renderChatMessages(jobId);
-    document.getElementById('chatModal').classList.add('active');
-    
-    // Scroll to bottom
-    setTimeout(() => {
-        const messagesContainer = document.getElementById('chatMessages');
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    }, 100);
-}
-
-function initChatModal() {
-    const modal = document.getElementById('chatModal');
-    const form = document.getElementById('chatForm');
-    const closeBtn = document.getElementById('closeChatModal');
-    
-    form.addEventListener('submit', (e) => {
-        e.preventDefault();
-        const input = document.getElementById('chatInput');
-        const content = input.value.trim();
-        
-        if (content && appState.currentJobForChat) {
-            sendMessage(appState.currentJobForChat.id, content);
-            input.value = '';
-        }
-    });
-    
-    closeBtn.addEventListener('click', () => modal.classList.remove('active'));
-    
-    modal.addEventListener('click', (e) => {
-        if (e.target === modal) modal.classList.remove('active');
-    });
-}
-
-function renderChatMessages(jobId) {
-    const messages = appState.messages.filter(msg => msg.jobId === jobId);
-    const container = document.getElementById('chatMessages');
-    
-    if (messages.length === 0) {
-        container.innerHTML = `
-            <div class="chat-empty">
-                <div class="chat-empty-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <line x1="22" y1="2" x2="11" y2="13"></line>
-                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                    </svg>
-                </div>
-                <p>No hay mensajes aún</p>
-                <p>Inicia la conversación con tu freelancer</p>
-            </div>
-        `;
-        return;
-    }
-    
-    let html = '';
-    let lastDate = '';
-    
-    messages.forEach((msg) => {
-        const msgDate = formatChatDate(msg.timestamp);
-        
-        if (msgDate !== lastDate) {
-            html += `
-                <div class="chat-date-divider">
-                    <span class="chat-date-label">${msgDate}</span>
-                </div>
-            `;
-            lastDate = msgDate;
-        }
-        
-        const freelancer = appState.currentFreelancerForChat;
-        html += `
-            <div class="chat-message ${msg.sender}">
-                <div class="chat-message-content">
-                    ${msg.sender === 'freelancer' ? `<p class="chat-message-sender">${freelancer.name}</p>` : ''}
-                    <div class="chat-message-bubble">
-                        <p class="chat-message-text">${msg.content}</p>
-                    </div>
-                    <p class="chat-message-time">${formatTime(msg.timestamp)}</p>
-                </div>
-            </div>
-        `;
-    });
-    
-    container.innerHTML = html;
-}
-
-function sendMessage(jobId, content) {
-    const newMessage = {
-        id: Date.now().toString(),
-        jobId,
-        freelancerId: appState.currentFreelancerForChat.id,
-        sender: 'client',
-        content,
-        timestamp: new Date().toISOString()
-    };
-    
-    appState.messages.push(newMessage);
-    renderChatMessages(jobId);
-    renderMessages();
-    
-    // Scroll to bottom
-    setTimeout(() => {
-        const messagesContainer = document.getElementById('chatMessages');
-        messagesContainer.scrollTop = messagesContainer.scrollHeight;
-    }, 100);
+// Chat - Redirect to Chatify
+function openChatWithFreelancer(freelancerId) {
+    // Redirect to Chatify messenger with the freelancer's user ID
+    window.location.href = `/chatify/${freelancerId}`;
 }
 
 // Initialize App
@@ -1401,10 +1316,12 @@ function init() {
     initJobModal();
     initDeleteJobModal();
     initCompleteJobModal();
+    initJobReviewModal();
+    initCorrectionsModal();
+    initRatingModal();
     initViewProposalsModal();
     initFreelancersSearch();
     initMeetingModal();
-    initChatModal();
     
     // Render initial content - MODIFICADO PARA USAR API
     // Ya no usar datos fake, ahora cargar desde el servidor
@@ -1418,17 +1335,248 @@ function init() {
     renderMessages();
 }
 
+// ============================================
+// MODAL DE REVISIÓN DE TRABAJO
+// ============================================
+
+function openJobReviewModal(jobId) {
+    const job = appState.jobs.find(j => j.id === jobId);
+    if (!job) return;
+
+    appState.currentJobToReview = job;
+    
+    document.getElementById('reviewJobTitle').textContent = job.title;
+    document.getElementById('reviewFreelancerName').textContent = job.assignedFreelancer?.name || 'Freelancer';
+    
+    // Usar fecha real de entrega
+    const submissionDate = job.completionRequest?.submitted_at 
+        ? new Date(job.completionRequest.submitted_at).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' })
+        : new Date().toLocaleString('es-ES');
+    document.getElementById('reviewSubmissionDate').textContent = submissionDate;
+    
+    document.getElementById('jobReviewModal').classList.add('active');
+}
+
+function closeJobReviewModal() {
+    document.getElementById('jobReviewModal').classList.remove('active');
+    appState.currentJobToReview = null;
+}
+
+function initJobReviewModal() {
+    const modal = document.getElementById('jobReviewModal');
+    const closeBtn = document.getElementById('closeJobReviewModal');
+    const approveBtn = document.getElementById('btnApproveJob');
+    const correctionsBtn = document.getElementById('btnRequestCorrections');
+    
+    if (closeBtn) closeBtn.addEventListener('click', closeJobReviewModal);
+    
+    if (approveBtn) {
+        approveBtn.addEventListener('click', async () => {
+            if (appState.currentJobToReview) {
+                await approveCompletion(appState.currentJobToReview.id);
+            }
+        });
+    }
+    
+    if (correctionsBtn) {
+        correctionsBtn.addEventListener('click', () => {
+            if (!appState.currentJobToReview) {
+                console.error('❌ No hay trabajo seleccionado para correcciones');
+                showNotification('Error: No se pudo identificar el trabajo', 'error');
+                return;
+            }
+            const jobId = String(appState.currentJobToReview.id);
+            closeJobReviewModal();
+            setTimeout(() => openCorrectionsModal(jobId), 300);
+        });
+    }
+    
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeJobReviewModal();
+        });
+    }
+}
+
+// ============================================
+// MODAL DE CORRECCIONES
+// ============================================
+
+function openCorrectionsModal(jobId) {
+    // Convertir a string para comparación consistente
+    const jobIdStr = String(jobId);
+    const job = appState.jobs.find(j => String(j.id) === jobIdStr);
+    
+    if (!job) {
+        console.error('Error: No se encontró el trabajo con ID:', jobId);
+        showNotification('Error al cargar el trabajo', 'error');
+        return;
+    }
+
+    appState.currentJobForCorrections = job;
+    
+    const textarea = document.getElementById('correctionsMessage');
+    const counter = document.getElementById('correctionsCount');
+    const modal = document.getElementById('correctionsModal');
+    
+    if (textarea) textarea.value = '';
+    if (counter) counter.textContent = '0';
+    
+    if (modal) {
+        modal.classList.add('active');
+    } else {
+        console.error('Error: No se encontró el modal de correcciones en el DOM');
+    }
+}
+
+function closeCorrectionsModal() {
+    document.getElementById('correctionsModal').classList.remove('active');
+    appState.currentJobForCorrections = null;
+}
+
+function initCorrectionsModal() {
+    const modal = document.getElementById('correctionsModal');
+    const closeBtn = document.getElementById('closeCorrectionsModal');
+    const cancelBtn = document.getElementById('cancelCorrections');
+    const form = document.getElementById('correctionsForm');
+    const textarea = document.getElementById('correctionsMessage');
+    const counter = document.getElementById('correctionsCount');
+    
+    if (closeBtn) closeBtn.addEventListener('click', closeCorrectionsModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeCorrectionsModal);
+    
+    if (textarea && counter) {
+        textarea.addEventListener('input', () => {
+            counter.textContent = textarea.value.length;
+        });
+    }
+    
+    if (form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            if (!appState.currentJobForCorrections) {
+                showNotification('Error: No hay trabajo seleccionado', 'error');
+                return;
+            }
+            
+            const message = textarea.value.trim();
+            
+            if (!message) {
+                showNotification('Por favor escribe un mensaje de correcciones', 'error');
+                return;
+            }
+            
+            await requestCorrections(appState.currentJobForCorrections.id, message);
+        });
+    }
+    
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeCorrectionsModal();
+        });
+    }
+}
+
+// ============================================
+// MODAL DE CALIFICACIÓN
+// ============================================
+
+function openRatingModal(jobId) {
+    const job = appState.jobs.find(j => j.id === jobId);
+    if (!job) return;
+
+    appState.currentJobToRate = job;
+    document.getElementById('ratingFreelancerName').textContent = job.assigned_freelancer?.name || 'Freelancer';
+    document.getElementById('ratingValue').value = '';
+    document.getElementById('ratingComment').value = '';
+    document.getElementById('ratingCommentCount').textContent = '0';
+    
+    // Reset stars
+    document.querySelectorAll('.rating-stars .star').forEach(star => {
+        star.classList.remove('selected');
+    });
+    
+    document.getElementById('ratingModal').classList.add('active');
+}
+
+function closeRatingModal() {
+    document.getElementById('ratingModal').classList.remove('active');
+    appState.currentJobToRate = null;
+}
+
+function initRatingModal() {
+    const modal = document.getElementById('ratingModal');
+    const closeBtn = document.getElementById('closeRatingModal');
+    const cancelBtn = document.getElementById('cancelRating');
+    const form = document.getElementById('ratingForm');
+    const stars = document.querySelectorAll('.rating-stars .star');
+    const ratingValue = document.getElementById('ratingValue');
+    const textarea = document.getElementById('ratingComment');
+    const counter = document.getElementById('ratingCommentCount');
+    
+    if (closeBtn) closeBtn.addEventListener('click', closeRatingModal);
+    if (cancelBtn) cancelBtn.addEventListener('click', closeRatingModal);
+    
+    // Rating stars
+    stars.forEach(star => {
+        star.addEventListener('click', () => {
+            const rating = star.getAttribute('data-rating');
+            ratingValue.value = rating;
+            
+            stars.forEach(s => {
+                if (s.getAttribute('data-rating') <= rating) {
+                    s.classList.add('selected');
+                } else {
+                    s.classList.remove('selected');
+                }
+            });
+        });
+    });
+    
+    if (textarea && counter) {
+        textarea.addEventListener('input', () => {
+            counter.textContent = textarea.value.length;
+        });
+    }
+    
+    if (form) {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (appState.currentJobToRate) {
+                const rating = parseInt(ratingValue.value);
+                const comment = textarea.value.trim();
+                
+                if (rating) {
+                    await rateFreelancer(appState.currentJobToRate.id, rating, comment);
+                } else {
+                    showNotification('Por favor selecciona una calificación', 'error');
+                }
+            }
+        });
+    }
+    
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeRatingModal();
+        });
+    }
+}
+
 // Make functions available globally
 window.openCreateJobModal = openCreateJobModal;
 window.openEditJobModal = openEditJobModal;
 window.openDeleteJobModal = openDeleteJobModal;
 window.openCompleteJobModal = openCompleteJobModal;
+window.openJobReviewModal = openJobReviewModal;
+window.openCorrectionsModal = openCorrectionsModal;
+window.openRatingModal = openRatingModal;
 window.viewJobProposals = viewJobProposals;
 window.closeViewProposalsModal = closeViewProposalsModal;
 window.acceptProposal = acceptProposal;
 window.rejectProposal = rejectProposal;
 window.openMeetingModal = openMeetingModal;
-window.openChatModal = openChatModal;
+window.openChatWithFreelancer = openChatWithFreelancer;
 window.markNotificationRead = markNotificationRead;
 
 // Start app when DOM is ready

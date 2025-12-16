@@ -126,8 +126,8 @@ class WorkspaceFreelancerController extends Controller
     public function myJobs()
     {
         $jobs = Auth::user()->assignedJobs()
-            ->with(['client', 'ratings'])
-            ->whereIn('status', ['in-progress', 'completed'])
+            ->with(['client', 'ratings', 'completionRequest'])
+            ->whereIn('status', ['in-progress', 'pending-approval'])
             ->orderBy('created_at', 'desc')
             ->get();
 
@@ -141,8 +141,8 @@ class WorkspaceFreelancerController extends Controller
     public function history()
     {
         $jobs = Auth::user()->assignedJobs()
-            ->completed()
-            ->with(['client', 'ratings'])
+            ->where('status', 'completed')
+            ->with(['client', 'ratings', 'completionRequest'])
             ->orderBy('completed_at', 'desc')
             ->get();
 
@@ -223,7 +223,7 @@ class WorkspaceFreelancerController extends Controller
             'status' => 'required|in:completed'
         ]);
 
-        $job = Auth::user()->assignedJobs()->findOrFail($jobId);
+        $job = Auth::user()->assignedJobs()->with(['client', 'assignedFreelancer'])->findOrFail($jobId);
 
         if ($job->status !== 'in-progress') {
             return response()->json([
@@ -232,11 +232,22 @@ class WorkspaceFreelancerController extends Controller
             ], 400);
         }
 
-        $job->markAsCompleted();
+        // Cambiar a pending-approval en lugar de completed
+        $job->update(['status' => 'pending-approval']);
+
+        // Crear solicitud de completación
+        \App\Models\JobCompletionRequest::create([
+            'job_id' => $jobId,
+            'submitted_at' => now(),
+            'status' => 'pending'
+        ]);
+
+        // Notificar al cliente
+        \App\Services\WorkspaceNotificationService::notifyCompletionRequest($job);
 
         return response()->json([
             'success' => true,
-            'message' => 'Trabajo marcado como completado',
+            'message' => 'Trabajo entregado. El cliente revisará tu entrega.',
             'job' => $job
         ]);
     }
