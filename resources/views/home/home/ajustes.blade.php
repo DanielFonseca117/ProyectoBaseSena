@@ -1,6 +1,6 @@
 @extends('home.layouts.app')
 
-@section('title', 'Ajustes | Freeland')
+@section('title', __('ui.settings_title') . ' | Freeland')
 @section('menu-ajustes', 'active')
 
 @push('styles')
@@ -24,13 +24,13 @@
                     </svg>
                 </div>
                 <div>
-                    <h1>Ajustes</h1>
-                    <p class="subtitle">Administra tu cuenta, preferencias y configuración de privacidad</p>
+                    <h1>{{ __('ui.settings_title') }}</h1>
+                    <p class="subtitle">{{ __('ui.settings_subtitle') }}</p>
                 </div>
             </div>
 
         <section class="settings-card">
-            <h2>Cuenta</h2>
+            <h2>{{ __('ui.account') }}</h2>
             
             <div class="settings-item">
                 <div class="item-content">
@@ -40,32 +40,18 @@
                         </svg>
                     </div>
                     <div>
-                        <p class="item-title">Contraseña</p>
-                        <p class="item-description">Actualiza tu contraseña</p>
+                        <p class="item-title">{{ __('ui.password_title') }}</p>
+                        <p class="item-description">{{ __('ui.password_description') }}</p>
                     </div>
                 </div>
-                <button class="btn btn-purple" onclick="openPasswordDialog()">Cambiar</button>
+                <button class="btn btn-purple" onclick="openPasswordDialog()">{{ __('ui.change') }}</button>
             </div>
 
-            <div class="settings-item">
-                <div class="item-content">
-                    <div class="icon-container purple-bg">
-                        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path>
-                        </svg>
-                    </div>
-                    <div>
-                        <p class="item-title">Correo electrónico</p>
-                        <p class="item-description">usuario@ejemplo.com</p>
-                    </div>
-                </div>
-                <button class="btn btn-purple" onclick="openEmailDialog()">Cambiar</button>
-            </div>
         </section>
 
         <!-- Preferences Section -->
         <section class="settings-card">
-            <h2>Preferencias</h2>
+            <h2>{{ __('ui.preferences') }}</h2>
             
             <!-- Notificaciones -->
             <div class="settings-group">
@@ -87,7 +73,7 @@
                         <p class="item-description">Recibe actualizaciones por email</p>
                     </label>
                     <label class="switch">
-                        <input type="checkbox" id="email-notifications" checked onchange="toggleNotification('email', this)">
+                        <input type="checkbox" id="email-notifications" @checked($user->email_notifications) onchange="toggleNotification('email_notifications', this)">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -98,7 +84,7 @@
                         <p class="item-description">Recibe alertas en tu navegador</p>
                     </label>
                     <label class="switch">
-                        <input type="checkbox" id="push-notifications" onchange="toggleNotification('push', this)">
+                        <input type="checkbox" id="push-notifications" @checked($user->push_notifications) onchange="toggleNotification('push_notifications', this)">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -109,7 +95,7 @@
                         <p class="item-description">Ofertas y novedades</p>
                     </label>
                     <label class="switch">
-                        <input type="checkbox" id="marketing-notifications" onchange="toggleNotification('marketing', this)">
+                        <input type="checkbox" id="marketing-notifications" @checked($user->marketing_notifications) onchange="toggleNotification('marketing_notifications', this)">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -124,19 +110,19 @@
                         </svg>
                     </div>
                     <div class="flex-1">
-                        <p class="item-title">Idioma</p>
-                        <p class="item-description">Selecciona tu idioma preferido</p>
+                        <p class="item-title">{{ __('ui.language') }}</p>
+                        <p class="item-description">{{ __('ui.select_language_desc') }}</p>
                     </div>
                 </div>
                 
                 <div class="language-select-wrapper">
                     <select id="language-select" class="language-select" onchange="changeLanguage(this)">
-                        <option value="es">Español</option>
-                        <option value="en">English</option>
-                        <option value="fr">Français</option>
-                        <option value="de">Deutsch</option>
-                        <option value="it">Italiano</option>
-                        <option value="pt">Português</option>
+                        <option value="es" @selected($user->language === 'es')>Español</option>
+                        <option value="en" @selected($user->language === 'en')>English</option>
+                        <option value="fr" @selected($user->language === 'fr')>Français</option>
+                        <option value="de" @selected($user->language === 'de')>Deutsch</option>
+                        <option value="it" @selected($user->language === 'it')>Italiano</option>
+                        <option value="pt" @selected($user->language === 'pt')>Português</option>
                     </select>
                 </div>
             </div>
@@ -144,7 +130,7 @@
 
         <!-- Privacy Section -->
         <section class="settings-card">
-            <h2>Privacidad y seguridad</h2>
+            <h2>{{ __('ui.privacy_and_security') }}</h2>
             
             <div class="settings-group">
                 <div class="group-header">
@@ -165,7 +151,7 @@
                         <p class="item-description">Tu perfil es visible para todos</p>
                     </label>
                     <label class="switch">
-                        <input type="checkbox" id="profile-visible" checked onchange="togglePrivacy('profile', this)">
+                        <input type="checkbox" id="profile-visible" @checked($user->profile_visible) onchange="togglePrivacy('profile_visible', this)">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -176,7 +162,7 @@
                         <p class="item-description">Otros pueden ver tu última conexión</p>
                     </label>
                     <label class="switch">
-                        <input type="checkbox" id="show-activity" checked onchange="togglePrivacy('activity', this)">
+                        <input type="checkbox" id="show-activity" @checked($user->show_activity) onchange="togglePrivacy('show_activity', this)">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -187,7 +173,7 @@
                         <p class="item-description">Cualquiera puede enviarte mensajes</p>
                     </label>
                     <label class="switch">
-                        <input type="checkbox" id="allow-messages" checked onchange="togglePrivacy('messages', this)">
+                        <input type="checkbox" id="allow-messages" @checked($user->allow_messages) onchange="togglePrivacy('allow_messages', this)">
                         <span class="slider"></span>
                     </label>
                 </div>
@@ -202,8 +188,8 @@
                         </svg>
                     </div>
                     <div>
-                        <p class="item-title">Cerrar sesión en todos los dispositivos</p>
-                        <p class="item-description">Cierra tu sesión en todos los lugares donde iniciaste</p>
+                        <p class="item-title">{{ __('ui.logout_all') }}</p>
+                        <p class="item-description">{{ __('ui.logout_all_desc') }}</p>
                     </div>
                 </div>
                 <button class="btn btn-outline-purple" onclick="openLogoutDialog()">Cerrar sesiones</button>
@@ -212,7 +198,7 @@
 
         <!-- Legal Section -->
         <section class="settings-card">
-            <h2>Legal</h2>
+            <h2>{{ __('ui.legal') }}</h2>
             
             <div class="settings-item">
                 <div class="item-content">
@@ -226,7 +212,7 @@
                         <p class="item-description">Lee nuestros términos de servicio</p>
                     </div>
                 </div>
-                <button class="btn btn-ghost-purple" onclick="openTermsDialog()">Ver</button>
+                <button class="btn btn-ghost-purple" onclick="openTermsDialog()">{{ __('ui.view') }}</button>
             </div>
 
             <div class="settings-item">
@@ -251,7 +237,7 @@
                 <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
                 </svg>
-                <h2>Zona de peligro</h2>
+                <h2>{{ __('ui.danger_zone') }}</h2>
             </div>
             
             <div class="settings-item">
@@ -266,7 +252,7 @@
                         <p class="item-description danger-description">Esta acción es permanente y no se puede deshacer</p>
                     </div>
                 </div>
-                <button class="btn btn-danger" onclick="openDeleteDialog()">Eliminar cuenta</button>
+                <button class="btn btn-danger" onclick="openDeleteDialog()">{{ __('ui.delete_account') }}</button>
             </div>
         </section>
     </div>
@@ -280,71 +266,39 @@
             </div>
             <form onsubmit="handlePasswordChange(event)">
                 <div class="form-group">
-                    <label for="current-password">Contraseña actual</label>
+                    <label for="current-password">{{ __('ui.current_password') }}</label>
                     <input type="password" id="current-password" class="input" required>
                 </div>
                 <div class="form-group">
-                    <label for="new-password">Nueva contraseña</label>
+                    <label for="new-password">{{ __('ui.new_password') }}</label>
                     <input type="password" id="new-password" class="input" required>
                 </div>
                 <div class="form-group">
-                    <label for="confirm-password">Confirmar nueva contraseña</label>
+                    <label for="confirm-password">{{ __('ui.confirm_password') }}</label>
                     <input type="password" id="confirm-password" class="input" required>
                 </div>
                 <div class="dialog-footer">
                     <button type="button" class="btn btn-outline" onclick="closeDialog('password-dialog')">Cancelar</button>
-                    <button type="submit" class="btn btn-purple">Actualizar contraseña</button>
+                    <button type="submit" class="btn btn-purple">{{ __('ui.update_password') }}</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <div id="email-dialog" class="dialog-overlay" onclick="closeDialog('email-dialog')">
-        <div class="dialog" onclick="event.stopPropagation()">
-            <div class="dialog-header">
-                <h3>Cambiar correo electrónico</h3>
-                <p class="dialog-description">Te enviaremos un correo de verificación a tu nueva dirección.</p>
-            </div>
-            <div id="email-form-content">
-                <form onsubmit="handleEmailChange(event)">
-                    <div class="form-group">
-                        <label for="new-email">Nuevo correo electrónico</label>
-                        <input type="email" id="new-email" class="input" placeholder="nuevo@ejemplo.com" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="password-confirm-email">Confirma tu contraseña</label>
-                        <input type="password" id="password-confirm-email" class="input" required>
-                    </div>
-                    <div class="dialog-footer">
-                        <button type="button" class="btn btn-outline" onclick="closeDialog('email-dialog')">Cancelar</button>
-                        <button type="submit" class="btn btn-purple">Enviar verificación</button>
-                    </div>
-                </form>
-            </div>
-            <div id="email-success-content" style="display: none;">
-                <div class="success-message">
-                    <div class="success-icon">
-                        <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
-                        </svg>
-                    </div>
-                    <p class="item-title">Verificación enviada</p>
-                    <p class="item-description">Revisa tu bandeja de entrada en <span id="new-email-display" class="purple-text"></span> y sigue las instrucciones para verificar tu nuevo correo.</p>
-                    <button class="btn btn-purple" onclick="closeEmailDialog()">Entendido</button>
-                </div>
-            </div>
-        </div>
-    </div>
 
     <div id="logout-dialog" class="dialog-overlay" onclick="closeDialog('logout-dialog')">
         <div class="dialog alert-dialog" onclick="event.stopPropagation()">
             <div class="dialog-header">
-                <h3>¿Cerrar sesión en todos los dispositivos?</h3>
-                <p class="dialog-description">Esta acción cerrará tu sesión en todos los dispositivos donde hayas iniciado sesión. Deberás volver a iniciar sesión en cada uno de ellos.</p>
+                <h3>{{ __('ui.logout_all_confirm_title') }}</h3>
+                <p class="dialog-description">{{ __('ui.logout_all_confirm_desc') }}</p>
+            </div>
+            <div class="form-group">
+                <label for="logout-password">Para confirmar, ingresa tu contraseña actual</label>
+                <input type="password" id="logout-password" class="input" placeholder="Contraseña actual">
             </div>
             <div class="dialog-footer">
                 <button class="btn btn-outline" onclick="closeDialog('logout-dialog')">Cancelar</button>
-                <button class="btn btn-purple" onclick="handleLogoutAll()">Cerrar todas las sesiones</button>
+                <button class="btn btn-purple" onclick="handleLogoutAll()">{{ __('ui.logout_all') }}</button>
             </div>
         </div>
     </div>
@@ -396,8 +350,8 @@
     <div id="privacy-policy-dialog" class="dialog-overlay" onclick="closeDialog('privacy-policy-dialog')">
         <div class="dialog dialog-large" onclick="event.stopPropagation()">
             <div class="dialog-header">
-                <h3>Política de privacidad</h3>
-                <p class="dialog-description">Última actualización: 21 de noviembre de 2025</p>
+                <h3>{{ __('privacy.title') }}</h3>
+                <p class="dialog-description">{{ __('privacy.updated', ['date' => '21 de noviembre de 2025']) }}</p>
                 <button class="dialog-close" onclick="closeDialog('privacy-policy-dialog')">
                     <svg class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
@@ -406,52 +360,67 @@
             </div>
             <div class="dialog-content">
                 <div class="legal-content">
+                    @php $s = trans('privacy.sections'); @endphp
                     <section>
-                        <h4>1. Información que recopilamos</h4>
-                        <p>Recopilamos información que nos proporcionas directamente, incluyendo:</p>
+                        <h4>1. {{ $s[1]['title'] }}</h4>
+                        <p>{{ $s[1]['title'] }}</p>
                         <ul>
-                            <li>Nombre y dirección de correo electrónico</li>
-                            <li>Información de perfil y preferencias</li>
-                            <li>Comunicaciones que envías a través del servicio</li>
-                            <li>Información de uso y actividad</li>
+                            @foreach($s[1]['items'] as $item)
+                                <li>{{ $item }}</li>
+                            @endforeach
                         </ul>
                     </section>
                     <section>
-                        <h4>2. Cómo usamos tu información</h4>
-                        <p>Utilizamos la información recopilada para:</p>
+                        <h4>2. {{ $s[2]['title'] }}</h4>
+                        <p>{{ __('privacy.sections.2.items.0') ?? $s[2]['title'] }}</p>
                         <ul>
-                            <li>Proporcionar, mantener y mejorar nuestros servicios</li>
-                            <li>Enviarte actualizaciones técnicas y de seguridad</li>
-                            <li>Responder a tus comentarios y preguntas</li>
-                            <li>Personalizar tu experiencia en el servicio</li>
+                            @foreach($s[2]['items'] as $item)
+                                <li>{{ $item }}</li>
+                            @endforeach
                         </ul>
                     </section>
                     <section>
-                        <h4>3. Compartir información</h4>
-                        <p>No vendemos tu información personal. Podemos compartir tu información solo en las siguientes circunstancias:</p>
+                        <h4>3. {{ $s[3]['title'] }}</h4>
+                        <p>{{ $s[3]['title'] }}</p>
                         <ul>
-                            <li>Con tu consentimiento</li>
-                            <li>Para cumplir con obligaciones legales</li>
-                            <li>Para proteger los derechos y la seguridad</li>
-                            <li>Con proveedores de servicios que nos ayudan a operar</li>
+                            @foreach($s[3]['items'] as $item)
+                                <li>{{ $item }}</li>
+                            @endforeach
                         </ul>
                     </section>
                     <section>
-                        <h4>4. Seguridad de datos</h4>
-                        <p>Implementamos medidas de seguridad diseñadas para proteger tu información contra acceso no autorizado, alteración, divulgación o destrucción.</p>
+                        <h4>4. {{ $s[4]['title'] }}</h4>
+                        <p>{{ $s[4]['content'] }}</p>
                     </section>
                     <section>
-                        <h4>5. Tus derechos</h4>
-                        <p>Tienes derecho a acceder, actualizar o eliminar tu información personal en cualquier momento. También puedes optar por no recibir comunicaciones de marketing.</p>
+                        <h4>5. {{ $s[5]['title'] }}</h4>
+                        <p>{{ $s[5]['content'] }}</p>
                     </section>
                     <section>
-                        <h4>6. Cookies</h4>
-                        <p>Utilizamos cookies y tecnologías similares para mejorar tu experiencia, analizar el uso del servicio y personalizar el contenido.</p>
+                        <h4>6. {{ $s[6]['title'] }}</h4>
+                        <p>{{ $s[6]['content'] }}</p>
                     </section>
                 </div>
             </div>
         </div>
     </div>
+
+@push('scripts')
+@php
+    $appUserSettings = [
+        'email_notifications' => (bool) $user->email_notifications,
+        'push_notifications' => (bool) $user->push_notifications,
+        'marketing_notifications' => (bool) $user->marketing_notifications,
+        'profile_visible' => (bool) $user->profile_visible,
+        'show_activity' => (bool) $user->show_activity,
+        'allow_messages' => (bool) $user->allow_messages,
+        'language' => $user->language ?? 'es',
+    ];
+@endphp
+<script>
+    window.APP_USER_SETTINGS = @json($appUserSettings);
+</script>
+@endpush
 
     <div id="delete-dialog" class="dialog-overlay" onclick="closeDialog('delete-dialog')">
         <div class="dialog alert-dialog" onclick="event.stopPropagation()">
@@ -462,7 +431,7 @@
                     </svg>
                     ¿Eliminar tu cuenta permanentemente?
                 </h3>
-                <p class="dialog-description">Esta acción eliminará permanentemente tu cuenta y todos los datos asociados. Esta acción <span class="danger-text">no se puede deshacer</span>.</p>
+                <p class="dialog-description">{{ __('ui.delete_account_confirm_desc') }}</p>
                 <p class="dialog-description">Se eliminarán:</p>
                 <ul class="danger-list">
                     <li>Tu perfil y toda tu información personal</li>

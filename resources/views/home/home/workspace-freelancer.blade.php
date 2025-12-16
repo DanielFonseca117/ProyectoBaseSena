@@ -330,7 +330,7 @@
             <div class="chat-messages" id="chatMessages"></div>
 
             <form class="chat-input-form" id="chatForm">
-                <input type="text" id="chatInput" class="chat-input" placeholder="Escribe un mensaje..." required>
+                <input type="text" id="chatInput" class="chat-input" placeholder="{{ __('ui.write_message_placeholder') }}" required>
                 <button type="submit" class="btn-primary">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <line x1="22" y1="2" x2="11" y2="13"></line>

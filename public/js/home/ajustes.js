@@ -1,17 +1,39 @@
-// Estado de la aplicación
+// Estado de la aplicación (cargar desde el servidor si existe)
 const appState = {
     notifications: {
-        email: true,
-        push: false,
-        marketing: false
+        email: window.APP_USER_SETTINGS ? !!window.APP_USER_SETTINGS.email_notifications : true,
+        push: window.APP_USER_SETTINGS ? !!window.APP_USER_SETTINGS.push_notifications : false,
+        marketing: window.APP_USER_SETTINGS ? !!window.APP_USER_SETTINGS.marketing_notifications : false
     },
     privacy: {
-        profile: true,
-        activity: true,
-        messages: true
+        profile: window.APP_USER_SETTINGS ? !!window.APP_USER_SETTINGS.profile_visible : true,
+        activity: window.APP_USER_SETTINGS ? !!window.APP_USER_SETTINGS.show_activity : true,
+        messages: window.APP_USER_SETTINGS ? !!window.APP_USER_SETTINGS.allow_messages : true
     },
-    language: 'es'
+    language: window.APP_USER_SETTINGS ? (window.APP_USER_SETTINGS.language || 'es') : 'es'
 };
+
+const CSRF_TOKEN = document.querySelector('meta[name="csrf-token"]') ? document.querySelector('meta[name="csrf-token"]').getAttribute('content') : null;
+
+async function saveSettings(payload) {
+    try {
+        const res = await fetch('/perfil/settings', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': CSRF_TOKEN
+            },
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) {
+            const data = await res.json().catch(() => ({}));
+            throw new Error(data.message || 'Error');
+        }
+        return await res.json();
+    } catch (err) {
+        throw err;
+    }
+}
 
 // Funciones de diálogo
 function openDialog(dialogId) {
@@ -35,13 +57,6 @@ function openPasswordDialog() {
     openDialog('password-dialog');
 }
 
-function openEmailDialog() {
-    // Resetear el formulario
-    document.getElementById('email-form-content').style.display = 'block';
-    document.getElementById('email-success-content').style.display = 'none';
-    document.getElementById('new-email').value = '';
-    openDialog('email-dialog');
-}
 
 function openLogoutDialog() {
     openDialog('logout-dialog');
@@ -77,7 +92,7 @@ function closeDeleteDialog() {
 }
 
 // Handlers de formularios
-function handlePasswordChange(event) {
+async function handlePasswordChange(event) {
     event.preventDefault();
     const currentPassword = document.getElementById('current-password').value;
     const newPassword = document.getElementById('new-password').value;
@@ -88,54 +103,177 @@ function handlePasswordChange(event) {
         return;
     }
 
-    closeDialog('password-dialog');
-    showToast('Contraseña actualizada correctamente', 'success');
-    
-    // Resetear formulario
-    event.target.reset();
+    try {
+        const payload = {
+            current_password: currentPassword,
+            password: newPassword,
+            password_confirmation: confirmPassword,
+            logout_all: true
+        };
+
+        const res = await fetch('/perfil/password', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': CSRF_TOKEN
+            },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+            showToast(data.message || 'Error al cambiar la contraseña', 'error');
+            return;
+        }
+
+        closeDialog('password-dialog');
+        showToast('Contraseña actualizada correctamente', 'success');
+        event.target.reset();
+
+        // Si el servidor indica que el usuario debe cerrar sesión ahora, redirigir al login
+        if (data.logout_now) {
+            // Darle al usuario un momento para leer el toast
+            setTimeout(() => {
+                window.location.href = '/login';
+            }, 1000);
+            return;
+        }
+
+    } catch (err) {
+        showToast('Error al cambiar la contraseña', 'error');
+        console.error(err);
+    }
 }
 
-function handleEmailChange(event) {
-    event.preventDefault();
-    const newEmail = document.getElementById('new-email').value;
-    
-    // Mostrar mensaje de éxito
-    document.getElementById('email-form-content').style.display = 'none';
-    document.getElementById('email-success-content').style.display = 'block';
-    document.getElementById('new-email-display').textContent = newEmail;
-    
-    showToast('Correo de verificación enviado a ' + newEmail, 'success');
+
+async function handleLogoutAll() {
+    const pwdEl = document.getElementById('logout-password');
+    const password = pwdEl ? pwdEl.value : null;
+
+    if (!password) {
+        showToast('Ingresa tu contraseña para confirmar', 'error');
+        return;
+    }
+
+    try {
+        const res = await fetch('/perfil/logout-all', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': CSRF_TOKEN
+            },
+            body: JSON.stringify({ current_password: password })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+            showToast(data.message || 'No se pudo cerrar las sesiones', 'error');
+            return;
+        }
+
+        closeDialog('logout-dialog');
+        showToast(data.message || 'Sesiones en otros dispositivos cerradas', 'success');
+        // limpiar campo
+        if (pwdEl) pwdEl.value = '';
+
+    } catch (err) {
+        showToast('Error al procesar la solicitud', 'error');
+        console.error(err);
+    }
 }
 
-function handleLogoutAll() {
-    closeDialog('logout-dialog');
-    showToast('Sesión cerrada en todos los dispositivos', 'success');
-}
-
-function handleDeleteAccount() {
+async function handleDeleteAccount() {
     const confirmText = document.getElementById('confirm-delete').value;
     
-    if (confirmText === 'ELIMINAR') {
+    if (confirmText !== 'ELIMINAR') {
+        showToast('Escribe ELIMINAR para confirmar', 'error');
+        return;
+    }
+
+    try {
+        const res = await fetch('/perfil', {
+            method: 'DELETE',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': CSRF_TOKEN
+            },
+            body: JSON.stringify({ confirm: confirmText })
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (!res.ok) {
+            showToast(data.message || 'No se pudo eliminar la cuenta', 'error');
+            return;
+        }
+
         closeDialog('delete-dialog');
-        showToast('Cuenta eliminada correctamente', 'success');
+        showToast(data.message || 'Cuenta eliminada correctamente', 'success');
         document.getElementById('confirm-delete').value = '';
+
+        // Si el servidor indica cerrar sesión, redirigir al home
+        if (data.logout_now) {
+            setTimeout(() => window.location.href = '/', 800);
+        }
+
+    } catch (err) {
+        showToast('Error al eliminar la cuenta', 'error');
+        console.error(err);
     }
 }
 
 // Toggles
 function toggleNotification(type, checkbox) {
-    appState.notifications[type] = checkbox.checked;
-    showToast('Preferencia de notificación actualizada', 'success');
+    const value = checkbox.checked;
+    // Update local state
+    if (type === 'email_notifications') appState.notifications.email = value;
+    if (type === 'push_notifications') appState.notifications.push = value;
+    if (type === 'marketing_notifications') appState.notifications.marketing = value;
+
+    // Persist change
+    saveSettings({ [type]: value })
+        .then(() => showToast('Preferencia de notificación actualizada', 'success'))
+        .catch(err => {
+            // revert checkbox
+            checkbox.checked = !value;
+            showToast('No se pudo actualizar la preferencia', 'error');
+            console.error(err);
+        });
 }
 
 function togglePrivacy(type, checkbox) {
-    appState.privacy[type] = checkbox.checked;
-    showToast('Configuración de privacidad actualizada', 'success');
+    const value = checkbox.checked;
+    // Map type names
+    if (type === 'profile_visible') appState.privacy.profile = value;
+    if (type === 'show_activity') appState.privacy.activity = value;
+    if (type === 'allow_messages') appState.privacy.messages = value;
+
+    saveSettings({ [type]: value })
+        .then(() => showToast('Configuración de privacidad actualizada', 'success'))
+        .catch(err => {
+            checkbox.checked = !value;
+            showToast('No se pudo actualizar la configuración', 'error');
+            console.error(err);
+        });
 }
 
 function changeLanguage(select) {
-    appState.language = select.value;
-    showToast('Idioma actualizado correctamente', 'success');
+    const value = select.value;
+    appState.language = value;
+    saveSettings({ language: value })
+        .then(() => {
+            showToast('Idioma actualizado correctamente', 'success');
+            // Recargar para aplicar el locale en el servidor
+            setTimeout(() => window.location.reload(), 700);
+        })
+        .catch(err => {
+            // revert select
+            select.value = appState.language;
+            showToast('No se pudo actualizar el idioma', 'error');
+            console.error(err);
+        });
 }
 
 // Validación del campo de confirmación de eliminación
@@ -147,6 +285,26 @@ document.addEventListener('DOMContentLoaded', function() {
         confirmDeleteInput.addEventListener('input', function() {
             confirmDeleteBtn.disabled = this.value !== 'ELIMINAR';
         });
+    }
+
+    // Inicializar UI con settings del servidor si existen
+    if (window.APP_USER_SETTINGS) {
+        const s = window.APP_USER_SETTINGS;
+        const elEmail = document.getElementById('email-notifications');
+        const elPush = document.getElementById('push-notifications');
+        const elMarketing = document.getElementById('marketing-notifications');
+        const elProfile = document.getElementById('profile-visible');
+        const elActivity = document.getElementById('show-activity');
+        const elMessages = document.getElementById('allow-messages');
+        const elLang = document.getElementById('language-select');
+
+        if (elEmail) elEmail.checked = !!s.email_notifications;
+        if (elPush) elPush.checked = !!s.push_notifications;
+        if (elMarketing) elMarketing.checked = !!s.marketing_notifications;
+        if (elProfile) elProfile.checked = !!s.profile_visible;
+        if (elActivity) elActivity.checked = !!s.show_activity;
+        if (elMessages) elMessages.checked = !!s.allow_messages;
+        if (elLang) elLang.value = s.language || 'es';
     }
 
     // Cerrar diálogos con la tecla Escape

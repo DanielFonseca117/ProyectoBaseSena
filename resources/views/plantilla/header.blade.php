@@ -43,7 +43,7 @@
                     <!--begin::Menu Footer-->
                     <li class="user-footer">
                         <a href="{{route('perfil.edit')}}" class="btn btn-default btn-flat">Perfil</a>
-                        <a href="#" onclick="document.getElementById('logout-form').submit();" class="btn btn-default btn-flat float-end">Cerrar sesión</a>
+                        <a href="#" onclick="document.getElementById('logout-form').submit();" class="btn btn-default btn-flat float-end">{{ __('ui.logout') }}</a>
                     </li>
                     <form action="{{route('logout')}}" id="logout-form" method="post" class="d-none">
                         @csrf

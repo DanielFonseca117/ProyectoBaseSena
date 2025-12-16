@@ -59,9 +59,10 @@ Route::middleware(['auth', 'role:cliente'])->group(function(){
         return view('home.home.eventosyretos');
     })->name('eventos.y.retos');
 
-    Route::get('/ajustes', function () {
-        return view('home.home.ajustes');
-    })->name('ajustes');
+    Route::get('/ajustes', [PerfilController::class, 'settings'])->name('ajustes');
+
+    // Actualizar ajustes (preferencias del usuario)
+    Route::post('/perfil/settings', [PerfilController::class, 'updateSettings'])->name('perfil.settings.update');
 
     Route::get('/el-perfil', function () {
         return view('home.home.perfil');
@@ -148,6 +149,14 @@ Route::middleware('auth')->group(function(){
     Route::get('/perfil', [PerfilController::class, 'edit'])->name('perfil.edit');
     Route::put('/perfil', [PerfilController::class, 'update'])->name('perfil.update');
 
+    // Cambio de contraseña
+    Route::post('/perfil/password', [PerfilController::class, 'changePassword'])->name('perfil.password.change');
+
+    // Cerrar sesiones en otros dispositivos (requiere confirmar con contraseña)
+    Route::post('/perfil/logout-all', [PerfilController::class, 'logoutAll'])->name('perfil.logout_all');
+
+    // Eliminar cuenta
+    Route::delete('/perfil', [PerfilController::class, 'deleteAccount'])->name('perfil.delete');
 
     Route::get('/403', function(){ return view('errors.403_view'); })->name('403');
 

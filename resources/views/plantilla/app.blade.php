@@ -172,13 +172,13 @@
     <!--end::App Wrapper-->
 
     {{-- ✅ Chat flotante Freeland --}}
-    <div id="chat-floating-btn" title="Abrir chat">
+    <div id="chat-floating-btn" title="{{ __('ui.open_chat') }}">
       💬
     </div>
 
     <div id="chat-floating-window">
       <div class="chat-header">
-        <span>Freeland Chat</span>
+        <span>{{ __('ui.chat_title') }}</span>
         <button id="chat-close">×</button>
       </div>
       <iframe id="chat-iframe" src="{{ route('chatify') }}"></iframe>

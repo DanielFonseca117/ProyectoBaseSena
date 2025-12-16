@@ -88,7 +88,7 @@
                 <li class="nav-item">
                     <a href="{{ url('chatify') }}" class="nav-link" id="mnuChat">
                         <i class="nav-icon bi bi-chat-dots-fill"></i>
-                        <p>Chat</p>
+                        <p>{{ __('ui.open_chat') }}</p>
                     </a>
                 </li>            
             </ul>

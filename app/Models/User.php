@@ -26,7 +26,15 @@ class User extends Authenticatable
         'avatar',
         'active_status',
         'dark_mode',
-        'messenger_color'
+        'messenger_color',
+        // Settings
+        'email_notifications',
+        'push_notifications',
+        'marketing_notifications',
+        'profile_visible',
+        'show_activity',
+        'allow_messages',
+        'language',
     ];
 
     /**
@@ -51,6 +59,13 @@ class User extends Authenticatable
             'password' => 'hashed',
             'active_status' => 'boolean',
             'dark_mode' => 'boolean',
+            // Settings
+            'email_notifications' => 'boolean',
+            'push_notifications' => 'boolean',
+            'marketing_notifications' => 'boolean',
+            'profile_visible' => 'boolean',
+            'show_activity' => 'boolean',
+            'allow_messages' => 'boolean',
         ];
     }
 
